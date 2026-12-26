@@ -2,8 +2,15 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
+  outputFileTracingIncludes: {
+    '/**': ['./public/og/portfolio/**', './src/app/portfolio/opengraph-image.jpg'],
+  },
   outputFileTracingExcludes: {
     '*': ['.open-next/**'],
+  },
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    qualities: [25, 75, 85],
   },
   transpilePackages: [
     'three',
@@ -11,6 +18,18 @@ const nextConfig: NextConfig = {
     'rehype-katex',
     'streamdown',
   ],
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        ],
+      },
+    ]
+  },
   async redirects() {
     return [
       {

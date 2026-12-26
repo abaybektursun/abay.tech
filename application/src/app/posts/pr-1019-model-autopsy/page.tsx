@@ -24,8 +24,6 @@ import calibration from "./data/confidence_calibration.json";
 import attentionHeads from "./data/attention_heads.json";
 import tokenInterp from "./data/token_interpretability.json";
 
-import "@/styles/globals.css";
-
 export default function ModelAnalysisPage() {
   const wallMinutes = (
     (trainingLog.metadata.total_steps * trainingLog.metadata.step_avg_ms) /

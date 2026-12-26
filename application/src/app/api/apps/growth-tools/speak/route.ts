@@ -10,6 +10,8 @@ const TOKENS_PER_1K_CHARS = 100_000;
 // Default voice ID (Rachel - calm, professional)
 const DEFAULT_VOICE_ID = '21m00Tcm4TlvDq8ikWAM';
 
+const MAX_TTS_CHARS = 4000;
+
 export async function POST(req: Request) {
   const limit = await checkTokenLimit();
   if (!limit.success) {
@@ -21,8 +23,12 @@ export async function POST(req: Request) {
 
   const { text, voice, voiceSettings } = await req.json();
 
-  if (!text) {
+  if (typeof text !== 'string' || !text.trim()) {
     return Response.json({ error: 'No text provided' }, { status: 400 });
+  }
+
+  if (text.length > MAX_TTS_CHARS) {
+    return Response.json({ error: `Text exceeds maximum length of ${MAX_TTS_CHARS} characters` }, { status: 400 });
   }
 
   if (!process.env.ELEVENLABS_API_KEY) {
@@ -32,7 +38,7 @@ export async function POST(req: Request) {
   const { audio } = await generateSpeech({
     model: elevenlabs.speech('eleven_flash_v2_5'),
     text,
-    voice: voice || DEFAULT_VOICE_ID,
+    voice: typeof voice === 'string' && voice.trim() ? voice : DEFAULT_VOICE_ID,
     providerOptions: voiceSettings ? {
       elevenlabs: {
         voiceSettings: {
@@ -44,9 +50,9 @@ export async function POST(req: Request) {
     } : undefined,
   });
 
-  // Record usage based on text length
+  // Record usage before returning so serverless execution does not drop the write
   const tokenEquivalent = Math.ceil((text.length / 1000) * TOKENS_PER_1K_CHARS);
-  recordTokenUsage(tokenEquivalent);
+  await recordTokenUsage(tokenEquivalent).catch((err) => console.error('[Speak] Failed to record token usage:', err));
 
   const binaryData = Buffer.from(audio.base64, 'base64');
 

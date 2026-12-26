@@ -1,12 +1,9 @@
-// src/app/portfolio/[slug]/page.tsx
 import { notFound } from "next/navigation";
-//import Comment from "@/components/comment";
-import Comment from "@/components/comments";
-import Container from "@/components/container";
-import { AnimatedSection } from "@/components/AnimatedPageWrapper";
+import { EditorialArticle, EditorialHeader } from "@/components/editorial";
 import distanceToNow from "@/lib/dateRelative";
 import { getAllPosts, getPostBySlug } from "@/lib/getPost";
 import markdownToHtml from "@/lib/markdownToHtml";
+import { SITE } from "@/config/site";
 
 type Props = {
   params: Promise<{
@@ -14,7 +11,6 @@ type Props = {
   }>;
 };
 
-// Async function to fetch post data
 export default async function PostPage({ params }: Props) {
   const { slug } = await params;
   const post = getPostBySlug(slug, "src/_portfolio", [
@@ -26,45 +22,57 @@ export default async function PostPage({ params }: Props) {
   ]);
 
   if (!post) {
-    return notFound(); // Automatically renders a 404 page if the post is missing
+    return notFound();
   }
 
   const content = await markdownToHtml(post.content || "");
 
   return (
-    <Container>
-      <AnimatedSection variant="gentleScale" delay={0.1}>
-        <header>
-          <h1 className="text-4xl font-bold">{post.title}</h1>
-          {post.excerpt && <p className="mt-2 text-xl">{post.excerpt}</p>}
-          <time className="flex mt-2 text-gray-400">
-            {post.date ? distanceToNow(new Date(post.date)): "!BROKEN DATE! src/app/port../[slug]/page.tsx"}
-          </time>
-        </header>
-      </AnimatedSection>
+    <EditorialArticle backHref="/consulting" backLabel="Consulting">
+      <EditorialHeader
+        eyebrow="Case Study"
+        title={post.title}
+        deck={post.excerpt}
+        meta={post.date ? distanceToNow(new Date(post.date)) : undefined}
+      />
 
-      <AnimatedSection variant="softFadeUp" delay={0.3}>
-        <article className="prose prose-slate max-w-none mt-10" dangerouslySetInnerHTML={{ __html: content }} />
-      </AnimatedSection>
-
-      <AnimatedSection variant="fadeIn" delay={0.5}>
-        <Comment />
-      </AnimatedSection>
-    </Container>
+      <div
+        className="max-w-[660px] prose prose-neutral prose-headings:font-display prose-headings:font-medium prose-headings:tracking-[-0.025em] prose-a:text-neutral-950 prose-a:underline-offset-4 prose-img:rounded-xl prose-img:ring-1 prose-img:ring-black/[0.06]"
+        dangerouslySetInnerHTML={{ __html: content }}
+      />
+    </EditorialArticle>
   );
 }
 
-// Generate dynamic metadata based on the post's title
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const post = getPostBySlug(slug, "src/_portfolio", ["title"]);
-
+  const post = getPostBySlug(slug, "src/_portfolio", ["title", "excerpt"]);
+  if (!post) {
+    return { title: "Project not found" };
+  }
+  const description =
+    post.excerpt ||
+    "Selected ML engineering and research case study by Abay Bektursun.";
   return {
-    title: post ? `${post.title} | Abay's Portfolio` : "Post not found",
+    title: post.title || slug,
+    description,
+    alternates: { canonical: `/portfolio/${slug}` },
+    openGraph: {
+      title: post.title || slug,
+      description,
+      url: `/portfolio/${slug}`,
+      siteName: SITE.domain,
+      type: "article",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title || slug,
+      description,
+      creator: SITE.twitter,
+    },
   };
 }
 
-// Static generation of paths for all posts
 export async function generateStaticParams() {
   const posts = getAllPosts("src/_portfolio", ["slug"]);
 

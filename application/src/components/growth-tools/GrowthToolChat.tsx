@@ -54,8 +54,7 @@ import {
 } from '@/components/ai-elements/prompt-input';
 import { Suggestion, Suggestions } from '@/components/ai-elements/suggestion';
 
-// Icons - import all that might be used in suggestions
-import * as LucideIcons from 'lucide-react';
+// Explicit icon imports for tree-shaking
 import {
   FileText as FileIcon,
   Paperclip as PaperclipIcon,
@@ -66,6 +65,17 @@ import {
   Mic as MicIcon,
   Volume2 as Volume2Icon,
   Square as SquareIcon,
+  BarChart,
+  Box,
+  Code2,
+  Lightbulb,
+  Compass,
+  Rocket,
+  Zap,
+  Map as MapIcon,
+  Sparkles,
+  Heart,
+  Eye,
 } from 'lucide-react';
 
 // UI components
@@ -120,12 +130,26 @@ const CHAT_ENDPOINT = '/api/apps/growth-tools/chat';
 const TRANSCRIBE_ENDPOINT = '/api/apps/growth-tools/transcribe';
 const SPEAK_ENDPOINT = '/api/apps/growth-tools/speak';
 
+const SUGGESTION_ICONS: Record<string, React.ComponentType<{ size?: number; style?: React.CSSProperties }>> = {
+  BarChart,
+  Box,
+  FileText: FileIcon,
+  Code2,
+  Lightbulb,
+  Compass,
+  Rocket,
+  Zap,
+  Map: MapIcon,
+  Sparkles,
+  Heart,
+  Eye,
+};
+
 /**
  * Get Lucide icon component by name
  */
 function getIcon(name: string): React.ComponentType<{ size?: number; style?: React.CSSProperties }> | null {
-  const icon = (LucideIcons as any)[name];
-  return icon ?? null;
+  return SUGGESTION_ICONS[name] ?? null;
 }
 
 export function GrowthToolChat({

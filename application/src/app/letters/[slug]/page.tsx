@@ -37,9 +37,11 @@ export default async function PostPage({ params }: Props) {
         <header>
           <h1 className="text-4xl font-bold">{post.title}</h1>
           {post.excerpt && <p className="mt-2 text-xl">{post.excerpt}</p>}
-          <time className="flex mt-2 text-gray-400">
-            {post.date ? distanceToNow(new Date(post.date)): "!BROKEN DATE! src/app/port../[slug]/page.tsx"}
-          </time>
+          {post.date && (
+            <time className="flex mt-2 text-neutral-400 text-sm">
+              {distanceToNow(new Date(post.date))}
+            </time>
+          )}
         </header>
       </AnimatedSection>
 

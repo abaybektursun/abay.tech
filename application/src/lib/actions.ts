@@ -4,19 +4,24 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import {
   QueryCommand,
-  GetCommand,
   DeleteCommand,
-  PutCommand,
   BatchWriteCommand,
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb'
+import { auth } from '@/auth'
 import { db } from '@/lib/db'
-import { serializeMessages } from '@/lib/serialize-messages'
+import { getChatRecord, saveChatRecord } from '@/lib/chats-server'
 import type { UIMessage } from 'ai'
 
 const TableName = process.env.DYNAMODB_TABLE
 
-export async function getChats(userId?: string | null) {
+async function getAuthenticatedUserId(): Promise<string | null> {
+  const session = await auth()
+  return session?.user?.email || session?.user?.id || null
+}
+
+export async function getChats(_clientUserId?: string | null) {
+  const userId = await getAuthenticatedUserId()
   if (!userId) {
     return []
   }
@@ -35,72 +40,60 @@ export async function getChats(userId?: string | null) {
 
   const response = await db.send(command)
   const items = response.Items ?? []
-  // Sort by createdAt descending (newest first)
   return items.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
 }
 
-export async function getChat(id: string, userId: string) {
-  const command = new GetCommand({
-    TableName,
-    Key: {
-      userId,
-      id,
-    },
-  })
-
-  const response = await db.send(command)
-  return response.Item ?? null
+export async function getChat(id: string, _clientUserId?: string) {
+  const userId = await getAuthenticatedUserId()
+  if (!userId) {
+    return null
+  }
+  return getChatRecord(id, userId)
 }
 
-export async function removeChat({ id, path, userId }: { id: string; path: string, userId: string }) {
-    if (!userId) {
-        return { error: 'Unauthorized' }
-    }
-  const command = new DeleteCommand({
-    TableName,
-    Key: {
-      userId,
-      id,
-    },
-  })
+export async function removeChat({ id, path }: { id: string; path: string; userId?: string }) {
+  const userId = await getAuthenticatedUserId()
+  if (!userId) {
+    return { error: 'Unauthorized' }
+  }
 
-  await db.send(command)
+  await db.send(
+    new DeleteCommand({
+      TableName,
+      Key: { userId, id },
+    }),
+  )
 
   revalidatePath('/')
   revalidatePath(path)
   redirect('/')
 }
 
-export async function clearChats(userId?: string | null) {
-    if (!userId) {
-        return { error: 'Unauthorized' }
-    }
-    
-  // First, get all chats for the user
-  const chats = await getChats(userId)
+export async function clearChats(_clientUserId?: string | null) {
+  const userId = await getAuthenticatedUserId()
+  if (!userId) {
+    return { error: 'Unauthorized' }
+  }
 
+  const chats = await getChats()
   if (chats.length === 0) {
     return
   }
 
-  // Then, create delete requests for each chat
-  const deleteRequests = chats.map((chat) => ({
-    DeleteRequest: {
-      Key: {
-        userId,
-        id: chat.id,
+  // DynamoDB BatchWrite supports max 25 items per request
+  for (let i = 0; i < chats.length; i += 25) {
+    const chunk = chats.slice(i, i + 25)
+    const deleteRequests = chunk.map((chat) => ({
+      DeleteRequest: {
+        Key: { userId, id: chat.id },
       },
-    },
-  }))
-
-  // Batch delete all chats
-  const command = new BatchWriteCommand({
-    RequestItems: {
-      [TableName!]: deleteRequests,
-    },
-  })
-
-  await db.send(command)
+    }))
+    await db.send(
+      new BatchWriteCommand({
+        RequestItems: { [TableName!]: deleteRequests },
+      }),
+    )
+  }
 
   revalidatePath('/')
   redirect('/')
@@ -109,53 +102,36 @@ export async function clearChats(userId?: string | null) {
 export async function saveChat(chat: {
   id: string
   messages: UIMessage[]
-  userId: string
+  userId?: string
   exerciseId: string
 }) {
-  // Extract title from first user message
-  const firstUserMessage = chat.messages.find(m => m.role === 'user')
-  const firstTextPart = firstUserMessage?.parts.find(p => p.type === 'text')
-  const title = firstTextPart && 'text' in firstTextPart
-    ? firstTextPart.text.substring(0, 100)
-    : 'New Chat'
-
-  const item = {
-    userId: chat.userId,
-    id: chat.id,
-    title,
-    exerciseId: chat.exerciseId,
-    createdAt: Date.now(),
-    path: `/apps/growth-tools/${chat.exerciseId}/${chat.id}`,
-    messages: serializeMessages(chat.messages),
+  const userId = await getAuthenticatedUserId()
+  if (!userId) {
+    return { error: 'Unauthorized' }
   }
-
-  const command = new PutCommand({
-    TableName,
-    Item: item,
+  await saveChatRecord({
+    id: chat.id,
+    messages: chat.messages,
+    userId,
+    exerciseId: chat.exerciseId,
   })
-
-  await db.send(command)
-  revalidatePath('/apps/growth-tools')
 }
 
-// Batch migrate chats from localStorage to DynamoDB
-// Messages are stored as-is (JSON stringified) - format is UIMessage[]
-export async function migrateChats(chats: {
-  id: string
-  title: string
-  createdAt: number
-  messages: unknown[]
-}[], userId: string) {
+export async function migrateChats(
+  chats: {
+    id: string
+    title: string
+    createdAt: number
+    messages: unknown[]
+  }[],
+  _clientUserId?: string,
+) {
+  const userId = await getAuthenticatedUserId()
   if (!userId || chats.length === 0) return { success: false }
 
-  // DynamoDB BatchWrite supports max 25 items per request
-  const batches = []
   for (let i = 0; i < chats.length; i += 25) {
-    batches.push(chats.slice(i, i + 25))
-  }
-
-  for (const batch of batches) {
-    const putRequests = batch.map(chat => ({
+    const batch = chats.slice(i, i + 25)
+    const putRequests = batch.map((chat) => ({
       PutRequest: {
         Item: {
           userId,
@@ -168,46 +144,50 @@ export async function migrateChats(chats: {
       },
     }))
 
-    const command = new BatchWriteCommand({
-      RequestItems: {
-        [TableName!]: putRequests,
-      },
-    })
-
-    await db.send(command)
+    await db.send(
+      new BatchWriteCommand({
+        RequestItems: { [TableName!]: putRequests },
+      }),
+    )
   }
 
   revalidatePath('/apps/growth-tools')
   return { success: true }
 }
 
-export async function toggleChatPin(id: string, userId: string): Promise<boolean> {
-  const chat = await getChat(id, userId)
+export async function toggleChatPin(id: string, _clientUserId?: string): Promise<boolean> {
+  const userId = await getAuthenticatedUserId()
+  if (!userId) return false
+
+  const chat = await getChatRecord(id, userId)
   if (!chat) return false
 
   const newPinned = !chat.pinned
 
-  const command = new UpdateCommand({
-    TableName,
-    Key: { userId, id },
-    UpdateExpression: 'SET pinned = :pinned',
-    ExpressionAttributeValues: {
-      ':pinned': newPinned,
-    },
-  })
+  await db.send(
+    new UpdateCommand({
+      TableName,
+      Key: { userId, id },
+      UpdateExpression: 'SET pinned = :pinned',
+      ExpressionAttributeValues: { ':pinned': newPinned },
+    }),
+  )
 
-  await db.send(command)
   revalidatePath('/apps/growth-tools')
   return newPinned
 }
 
-export async function deleteChat(id: string, userId: string): Promise<boolean> {
-  const command = new DeleteCommand({
-    TableName,
-    Key: { userId, id },
-  })
+export async function deleteChat(id: string, _clientUserId?: string): Promise<boolean> {
+  const userId = await getAuthenticatedUserId()
+  if (!userId) return false
 
-  await db.send(command)
+  await db.send(
+    new DeleteCommand({
+      TableName,
+      Key: { userId, id },
+    }),
+  )
+
   revalidatePath('/apps/growth-tools')
   return true
 }

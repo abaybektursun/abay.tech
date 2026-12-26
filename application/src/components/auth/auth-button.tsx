@@ -34,15 +34,16 @@ export function AuthButton() {
   useEffect(() => {
     if (!showHint || dismissed) return;
 
+    let reshowTimer: ReturnType<typeof setTimeout> | undefined;
     const hideTimer = setTimeout(() => {
       setShowHint(false);
-      // Show again after 30 seconds
-      if (!dismissed) {
-        setTimeout(() => setShowHint(true), 30000);
-      }
+      reshowTimer = setTimeout(() => setShowHint(true), 30000);
     }, 6000);
 
-    return () => clearTimeout(hideTimer);
+    return () => {
+      clearTimeout(hideTimer);
+      if (reshowTimer) clearTimeout(reshowTimer);
+    };
   }, [showHint, dismissed]);
 
   const handleDismiss = () => {

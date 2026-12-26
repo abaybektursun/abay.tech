@@ -6,7 +6,7 @@ import {
   PutCommand,
 } from '@aws-sdk/lib-dynamodb'
 import { db } from '@/lib/db'
-import { getChat } from '@/lib/actions'
+import { getChatRecord } from '@/lib/chats-server'
 import { auth } from '@/auth'
 
 const SharesTable = process.env.SHARES_TABLE
@@ -60,7 +60,7 @@ export async function shareChat(chatId: string): Promise<string> {
   const userId = session.user.email
 
   // Verify ownership
-  const chat = await getChat(chatId, userId)
+  const chat = await getChatRecord(chatId, userId)
   if (!chat) {
     throw new Error('Chat not found')
   }
@@ -115,7 +115,7 @@ export async function getSharedChat(chatId: string): Promise<SharedChat | null> 
     return null
   }
 
-  const chat = await getChat(chatId, share.userId)
+  const chat = await getChatRecord(chatId, share.userId)
   if (!chat) {
     return null
   }

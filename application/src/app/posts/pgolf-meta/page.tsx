@@ -48,8 +48,6 @@ import bpbDist from "./data/bpb_distributions.json";
 import temptation from "./data/temptation_scatter.json";
 import taxonomyScatter from "./data/taxonomy_scatter.json";
 
-import "@/styles/globals.css";
-
 export default function MetaPage() {
   return (
     <div className="max-w-4xl mx-auto px-5 pt-6 pb-20 text-zinc-800">

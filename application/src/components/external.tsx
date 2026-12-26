@@ -1,123 +1,57 @@
-// src/components/external-links.tsx
-import Link from "next/link";
-import { usePathname } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { ReactNode } from 'react';
-import { Linkedin, Github, FileText, Book, Instagram, List, X, Mail, Youtube } from 'lucide-react';
-import Container from "@/components/container";
+// src/components/external.tsx
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { BookOpen, FileText, Github, Instagram, Linkedin, ListChecks, Mail, Youtube } from 'lucide-react';
 
-interface SmartLinkProps {
-  href: string;
-  icon: ReactNode;
-  label: string;
-  internal?: boolean;
-}
+const iconClass = 'text-[#8A8984] group-hover:text-neutral-950 transition-colors';
+const lucide = { size: 14, strokeWidth: 1.6, 'aria-hidden': true, className: iconClass } as const;
 
-const SmartLink = ({ href, icon, label, internal = false }: SmartLinkProps) => {
-  const pathname = usePathname();
+/* The X logo as a filled 13px glyph (Lucide's X is a close cross). */
+const xGlyph = (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={`h-[13px] w-[13px] ${iconClass}`}>
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+);
 
-  const sharedClassName = "inline-flex items-center gap-2 px-2 py-1.5 hover:text-foreground transition-colors";
+const LINKS: readonly { href: string; label: string; icon: ReactNode; internal?: boolean }[] = [
+  { href: 'https://linkedin.com/in/abay', label: 'LinkedIn', icon: <Linkedin {...lucide} /> },
+  { href: 'https://github.com/abaybektursun/', label: 'GitHub', icon: <Github {...lucide} /> },
+  { href: '/resume.pdf', label: 'Resume', icon: <FileText {...lucide} /> },
+  { href: 'https://x.com/Abaybektursun', label: 'X', icon: xGlyph },
+  { href: 'mailto:villas.cautery-0j@icloud.com', label: 'Email', icon: <Mail {...lucide} /> },
+  {
+    href: 'https://www.youtube.com/watch?v=EcrXY_7tCuk&list=PL7cxuyZiS5_hGw91DN_d5kTtHy-jSvsh2',
+    label: 'YouTube',
+    icon: <Youtube {...lucide} />,
+  },
+  { href: 'https://www.instagram.com/abaybtx', label: 'Instagram', icon: <Instagram {...lucide} /> },
+  {
+    href: 'https://www.goodreads.com/user/show/69651448-abay-bektursun',
+    label: 'Books',
+    icon: <BookOpen {...lucide} />,
+  },
+  { href: '/bucket-list', label: 'Bucket List', icon: <ListChecks {...lucide} />, internal: true },
+];
 
-  const content = (
-    <>
-      <span className="w-3.5 h-3.5 text-muted-foreground">
-        {icon}
-      </span>
-      <span className="text-xs font-medium text-muted-foreground">
-        {label}
-      </span>
-      {internal && pathname === href && (
-        <motion.div
-          layoutId="underline"
-          className="absolute left-0 top-full h-[1px] w-full bg-gray-900"
-          transition={{
-            type: "spring",
-            stiffness: 400,
-            damping: 40
-          }}
-        />
-      )}
-    </>
-  );
-
-  if (internal) {
-    return (
-      <div className="relative">
-        <Link
-          href={href}
-          className={sharedClassName}
-        >
-          {content}
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={sharedClassName}
-    >
-      {content}
-    </a>
-  );
-};
+const linkClass =
+  'group inline-flex items-center gap-1.5 text-[13px] font-normal text-[#666560] hover:text-neutral-950 transition-colors duration-200';
 
 export function ExternalLinks() {
   return (
-    <Container>
-      <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          <SmartLink
-            href="https://linkedin.com/in/abay"
-            icon={<Linkedin size={14} />}
-            label="LinkedIn"
-          />
-          <SmartLink
-            href="https://github.com/abaybektursun/"
-            icon={<Github size={14} />}
-            label="GitHub"
-          />
-          <SmartLink
-            href="/resume.pdf"
-            icon={<FileText size={14} />}
-            label="Resume"
-          />
-          <SmartLink
-            href="https://www.instagram.com/abaybtx"
-            icon={<Instagram size={14} />}
-            label="Instagram"
-          />
-          <SmartLink
-            href="https://x.com/Abaybektursun"
-            icon={<X size={14} />}
-            label="Twitter"
-          />
-          <SmartLink
-            href="mailto:villas.cautery-0j@icloud.com"
-            icon={<Mail size={14} />}
-            label="Email"
-          />
-          <SmartLink
-            href="https://www.youtube.com/watch?v=EcrXY_7tCuk&list=PL7cxuyZiS5_hGw91DN_d5kTtHy-jSvsh2"
-            icon={<Youtube size={14} />}
-            label="YouTube"
-          />
-          <SmartLink
-            href="https://www.goodreads.com/user/show/69651448-abay-bektursun"
-            icon={<Book size={14} />}
-            label="Books"
-          />
-          <SmartLink
-            href="/bucket-list"
-            icon={<List size={14} />}
-            label="Bucket List"
-            internal={true}
-          />
-        </div>
-      </div>
-    </Container>
+    <nav aria-label="Elsewhere" className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+      {LINKS.map(({ href, label, icon, internal }) =>
+        internal ? (
+          <Link key={label} href={href} className={linkClass}>
+            {icon}
+            <span>{label}</span>
+          </Link>
+        ) : (
+          <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            {icon}
+            <span>{label}</span>
+          </a>
+        ),
+      )}
+    </nav>
   );
 }

@@ -200,9 +200,11 @@ export async function POST(req: Request) {
     },
   });
 
-  result.usage.then(usage => {
+  result.usage.then(async (usage) => {
     if (usage.totalTokens) {
-      recordTokenUsage(usage.totalTokens);
+      await recordTokenUsage(usage.totalTokens).catch((err) =>
+        console.error('[Chat] Failed to record token usage:', err)
+      );
     }
   });
 

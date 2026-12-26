@@ -1,53 +1,26 @@
-'use client';
+import type { Metadata } from 'next'
+import type { ReactNode } from 'react'
+import { AppsShell } from './AppsShell'
 
-import { ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
-import { AnimatePresence } from 'framer-motion';
-import { SessionProvider } from 'next-auth/react';
-import { AuthButton } from '@/components/auth/auth-button';
-import { Toaster } from '@/components/ui/sonner';
-import '@/styles/ai-chat.css';
-
-interface AppsLayoutProps {
-  children: ReactNode;
+export const metadata: Metadata = {
+  title: 'Apps',
+  description: 'Focused software for clarity, nutrition, and multi-agent engineering — Growth Tools, fuelOS, and Clawddy.',
+  alternates: { canonical: '/apps' },
+  openGraph: {
+    title: 'Apps — abay.tech',
+    description: 'Focused software for clarity, nutrition, and multi-agent engineering — Growth Tools, fuelOS, and Clawddy.',
+    url: '/apps',
+    siteName: 'abay.tech',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Apps — abay.tech',
+    description: 'Focused software for clarity, nutrition, and multi-agent engineering — Growth Tools, fuelOS, and Clawddy.',
+    creator: '@abaybektursun',
+  },
 }
 
-export default function AppsLayout({ children }: AppsLayoutProps) {
-  const pathname = usePathname();
-
-  // Check if we're in an app (not the apps index page)
-  const isInApp = pathname !== '/apps';
-
-  if (isInApp) {
-    // For actual apps, provide a full-height container minus header
-    // Use negative margin to cancel out the py-8 from root layout
-    return (
-      <SessionProvider>
-        <div className="-my-8 h-[calc(100vh-var(--header-height))] ai-chat">
-          <div className="absolute top-4 right-4 z-50">
-            <AuthButton />
-          </div>
-          <AnimatePresence mode="wait">
-            {children}
-          </AnimatePresence>
-          <Toaster />
-        </div>
-      </SessionProvider>
-    );
-  }
-
-  // For the apps index page, use normal flow
-  return (
-    <SessionProvider>
-      <div className="ai-chat">
-        <div className="absolute top-4 right-4 z-50">
-          <AuthButton />
-        </div>
-        <AnimatePresence mode="wait">
-          {children}
-        </AnimatePresence>
-        <Toaster />
-      </div>
-    </SessionProvider>
-  );
+export default function AppsLayout({ children }: { children: ReactNode }) {
+  return <AppsShell>{children}</AppsShell>
 }

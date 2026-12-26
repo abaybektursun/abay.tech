@@ -51,6 +51,14 @@ export function provenanceLabel(ai: AiProvenance): string {
 }
 
 export const AI_PROVENANCE: Record<string, AiProvenance> = {
+  'steering-along-a-curve': {
+    execution: 'conducted',
+    prose: 'coauthored',
+    summary:
+      'Coding agents built the Colab harness, ran the 5 Qwen3-4B and Llama-3.2-3B sweeps, audited every JSON artifact, and co-built the interactive visualizations.',
+    humanRole:
+      'Directed the research program, set the falsification standards, steered the narrative framing, and verified the scientific claims.',
+  },
   'stacking-symbolic-memory': {
     execution: 'orchestrated',
     prose: 'coauthored',
@@ -58,14 +66,6 @@ export const AI_PROVENANCE: Record<string, AiProvenance> = {
       'A multi-agent harness ran the 30-chunk (E, C) hybrid screen and the gap-pattern depth sweeps; the narrative was drafted from lab logbooks and edited by me.',
     humanRole:
       'Designed the orthogonal match-criteria hypothesis, directed the ablation sweeps, and verified all mathematical bounds.',
-  },
-  'borrowed-geometry': {
-    execution: 'conducted',
-    prose: 'coauthored',
-    summary:
-      'Coding agents ran the Gemma 4 31B frozen-slice sweeps across CA Rule 90, Cube, and Walker2d; the prose was co-authored with me.',
-    humanRole:
-      'Originated the exaptation framing, designed the cross-domain tasks, and curated the visual language.',
   },
   'pgolf-meta': {
     execution: 'orchestrated',

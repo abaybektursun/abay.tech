@@ -14,8 +14,6 @@ import recurrence from "./data/recurrence.json";
 import skipGates from "./data/skip_gates.json";
 import generationSamples from "./data/generation_samples.json";
 
-import "@/styles/globals.css";
-
 export default function PR1420AnalysisPage() {
   return (
     <div className="max-w-4xl mx-auto px-5 pt-6 pb-20 text-zinc-800">

@@ -1,144 +1,83 @@
 // src/components/header.tsx
 'use client';
 
-import Link from "next/link";
-import Container from "@/components/container";
-import { motion, useAnimationControls } from 'framer-motion';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
-
-// Choose your preferred animation by uncommenting one:
-import { FloweryText } from '@/components/flowery-text'; // Candy conic gradient (Sarah Fossheim style)
-// import { FloweryTextAlt as FloweryText } from '@/components/flowery-text-alt'; // Soft flowery shimmer
-// import { AuroraText as FloweryText } from '@/components/aurora-text'; // Magical aurora effect
+import { motion } from 'framer-motion';
+import Container from '@/components/container';
+import { SITE } from '@/config/site';
 
 export default function Header() {
   const pathname = usePathname();
-  const controls = useAnimationControls();
-  const [hoveredLink, setHoveredLink] = useState<string | null>(null);
-  const [showTestimonials, setShowTestimonials] = useState(false);
 
-  useEffect(() => {
-    controls.start({
-      opacity: [1, 0.5, 1],
-      filter: [
-        'hue-rotate(0deg) blur(0px)',
-        'hue-rotate(5deg) blur(0.5px)',
-        'hue-rotate(0deg) blur(0px)'
-      ],
-      transition: {
-        duration: 3,
-        repeat: Infinity,
-        ease: "easeInOut"
-      }
-    });
-  }, [controls]);
-
-  const handleNavMouseEnter = () => {
-    setShowTestimonials(true);
-  };
-
-  const handleNavMouseLeave = () => {
-    setShowTestimonials(false);
-  };
-
-  const renderLink = (href: string, label: string) => {
-    const isPortfolio = label === 'Portfolio';
-    const isApps = label === 'Apps';
-
-    return (
-      <div key={href}>
-        <Link
-          href={href}
-          className="relative inline-block"
-          onMouseEnter={() => setHoveredLink(href)}
-          onMouseLeave={() => setHoveredLink(null)}
-        >
-          {isApps ? (
-            <FloweryText
-              className={`text-base font-medium ${
-                pathname === href || hoveredLink === href
-                  ? 'text-gray-900'
-                  : 'text-gray-600'
-              } transition-colors duration-200`}
-              isActive={pathname === href}
-            >
-              {label}
-            </FloweryText>
-          ) : (
-            <motion.span
-              className={`text-base font-medium ${
-                pathname === href || hoveredLink === href
-                  ? 'text-gray-900'
-                  : 'text-gray-600'
-              } transition-colors duration-200`}
-              animate={isPortfolio ? controls : undefined}
-              style={isPortfolio ? {
-                background: 'linear-gradient(to right, #000000, #434343)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                display: 'inline-block',
-              } : undefined}
-            >
-              {label}
-            </motion.span>
-          )}
-          
-          {pathname === href && (
-            <motion.div
-              layoutId="underline"
-              className="absolute left-0 top-full h-[1px] w-full bg-gray-900"
-              transition={{
-                type: "spring",
-                stiffness: 400,
-                damping: 40
-              }}
-            />
-          )}
-          
-          <span 
-            className={`absolute left-0 bottom-0 h-[1px] bg-gray-900 transition-all duration-200 ${
-              hoveredLink === href && pathname !== href ? 'w-full' : 'w-0'
-            }`}
-          />
-        </Link>
-      </div>
-    );
+  const isActive = (href: string) => {
+    if (href === '/') return pathname === '/';
+    if (href === '/projects') {
+      return (
+        pathname === '/projects' ||
+        pathname.startsWith('/projects/') ||
+        pathname.startsWith('/apps') ||
+        pathname.startsWith('/posts') ||
+        pathname.startsWith('/hyrox') ||
+        pathname.startsWith('/personal') ||
+        pathname.startsWith('/bucket-list')
+      );
+    }
+    if (href === '/consulting') {
+      return (
+        pathname === '/consulting' ||
+        pathname.startsWith('/consulting/') ||
+        pathname.startsWith('/portfolio') ||
+        pathname.startsWith('/testimonials')
+      );
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
-    <header
-      className="py-6"
-      onMouseLeave={handleNavMouseLeave}
-    >
-      <Container>
-        <nav 
-          className="flex justify-between items-center"
-          onMouseEnter={handleNavMouseEnter}
+    <header className="sticky top-0 z-40 h-16 sm:h-[72px] bg-white/90 backdrop-blur-md">
+      <Container className="h-full">
+        <nav
+          aria-label="Primary"
+          className="h-full flex items-center justify-between gap-6"
         >
-          <div className="flex items-center">
-            <div className="flex space-x-4">
-              {renderLink('/', 'About')}
-              {renderLink('/apps', 'Apps')}
-              {renderLink('/posts', 'Posts')}
-              <div className="relative flex items-center space-x-4">
-                {renderLink('/portfolio', 'Portfolio')}
-                <motion.div
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{
-                    width: showTestimonials ? 'auto' : 0,
-                    opacity: showTestimonials ? 1 : 0,
-                  }}
-                  transition={{
-                    duration: 0.3,
-                    ease: "easeOut"
-                  }}
-                  className="overflow-hidden"
+          <Link
+            href="/"
+            className="font-display text-[15px] font-medium tracking-[-0.02em] text-neutral-950 hover:text-neutral-600 transition-colors whitespace-nowrap"
+          >
+            {SITE.name}
+          </Link>
+
+          <div className="flex items-center gap-4 sm:gap-8 py-2">
+            {SITE.nav.map(({ href, label }) => {
+              const active = isActive(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative py-0.5 text-[13.5px] transition-colors duration-200 whitespace-nowrap ${
+                    active
+                      ? 'text-neutral-950 font-medium tracking-[-0.005em]'
+                      : 'text-[#666560] hover:text-neutral-950'
+                  }`}
                 >
-                  {renderLink('/testimonials', 'Testimonials')}
-                </motion.div>
-              </div>
-            </div>
+                  {label}
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-dot"
+                      aria-hidden="true"
+                      className="absolute left-1/2 -bottom-[5px] h-1 w-1 -translate-x-1/2 rounded-full bg-neutral-950"
+                      transition={{
+                        type: 'spring',
+                        stiffness: 500,
+                        damping: 38,
+                      }}
+                    />
+                  )}
+                </Link>
+              );
+            })}
           </div>
         </nav>
       </Container>

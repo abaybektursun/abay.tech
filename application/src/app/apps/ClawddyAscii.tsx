@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 const FPS = 24;
 const FRAME_MS = 1000 / FPS;
@@ -21,6 +21,11 @@ class FrameLoop {
   private tick = (t: number) => {
     if (this.last === -1) this.last = t;
     let dt = t - this.last;
+    // Clamp catch-up after tab switch
+    if (dt > FRAME_MS * 4) {
+      this.last = t;
+      dt = FRAME_MS;
+    }
     while (dt >= FRAME_MS) {
       this.onTick();
       dt -= FRAME_MS;
@@ -31,75 +36,91 @@ class FrameLoop {
 }
 
 export default function ClawddyAscii() {
-  const [frames, setFrames] = useState<string[][] | null>(null);
-  const [idx, setIdx] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const preRef = useRef<HTMLPreElement>(null);
 
   useEffect(() => {
-    let cancel = false;
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+
     import('./clawddy-frames.json').then((mod) => {
-      if (!cancel) setFrames(mod.default as string[][]);
+      if (cancelled) return;
+      const frames = (mod.default as string[][]).map((lines) =>
+        lines.map((line) => `<div>${line || '&nbsp;'}</div>`).join('')
+      );
+      if (frames.length === 0) return;
+
+      let idx = 0;
+      const render = () => {
+        if (preRef.current) {
+          preRef.current.innerHTML = frames[idx];
+        }
+      };
+
+      render();
+
+      if (
+        typeof window === 'undefined' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+
+      const loop = new FrameLoop(() => {
+        idx = (idx + 1) % frames.length;
+        render();
+      });
+
+      let visible = true;
+      let onScreen = true;
+      const sync = () => (visible && onScreen ? loop.start() : loop.stop());
+
+      const onVis = () => {
+        visible = document.visibilityState === 'visible';
+        sync();
+      };
+      const onBlur = () => {
+        visible = false;
+        sync();
+      };
+      const onFocus = () => {
+        visible = document.visibilityState === 'visible';
+        sync();
+      };
+
+      document.addEventListener('visibilitychange', onVis);
+      window.addEventListener('blur', onBlur);
+      window.addEventListener('focus', onFocus);
+
+      let io: IntersectionObserver | null = null;
+      const target = containerRef.current;
+      if (target && 'IntersectionObserver' in window) {
+        io = new IntersectionObserver(
+          (entries) => {
+            onScreen = entries[0]?.isIntersecting ?? true;
+            sync();
+          },
+          { threshold: 0.01 }
+        );
+        io.observe(target);
+      }
+
+      sync();
+
+      cleanup = () => {
+        loop.stop();
+        document.removeEventListener('visibilitychange', onVis);
+        window.removeEventListener('blur', onBlur);
+        window.removeEventListener('focus', onFocus);
+        io?.disconnect();
+      };
     });
+
     return () => {
-      cancel = true;
+      cancelled = true;
+      cleanup?.();
     };
   }, []);
-
-  useEffect(() => {
-    if (!frames) return;
-    if (typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const loop = new FrameLoop(() => {
-      setIdx((i) => (i + 1) % frames.length);
-    });
-
-    let visible = true;
-    let onScreen = true;
-    const sync = () => (visible && onScreen ? loop.start() : loop.stop());
-
-    const onVis = () => {
-      visible = document.visibilityState === 'visible';
-      sync();
-    };
-    const onBlur = () => {
-      visible = false;
-      sync();
-    };
-    const onFocus = () => {
-      visible = document.visibilityState === 'visible';
-      sync();
-    };
-
-    document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('blur', onBlur);
-    window.addEventListener('focus', onFocus);
-
-    let io: IntersectionObserver | null = null;
-    const target = containerRef.current;
-    if (target && 'IntersectionObserver' in window) {
-      io = new IntersectionObserver(
-        (entries) => {
-          onScreen = entries[0]?.isIntersecting ?? true;
-          sync();
-        },
-        { threshold: 0.01 }
-      );
-      io.observe(target);
-    }
-
-    sync();
-
-    return () => {
-      loop.stop();
-      document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('blur', onBlur);
-      window.removeEventListener('focus', onFocus);
-      io?.disconnect();
-    };
-  }, [frames]);
-
-  const lines = frames ? frames[idx] : null;
 
   return (
     <div
@@ -108,44 +129,25 @@ export default function ClawddyAscii() {
       style={{ containerType: 'size' }}
     >
       <pre
+        ref={preRef}
         aria-hidden
-        className="leading-[1] tracking-[0] text-stone-500 dark:text-stone-400 select-none whitespace-pre"
+        className="leading-[1] tracking-[0] text-neutral-500 select-none whitespace-pre"
         style={{
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+          fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace',
           fontSize: 'min(calc(100cqh / 28), calc(100cqw / 26))',
           fontVariantLigatures: 'none',
         }}
-      >
-        {lines
-          ? lines.map((line, i) => (
-              <div
-                key={i}
-                dangerouslySetInnerHTML={{ __html: line || '&nbsp;' }}
-              />
-            ))
-          : Array.from({ length: 26 }).map((_, i) => (
-              <div key={i}>&nbsp;</div>
-            ))}
-      </pre>
+      />
       <style jsx>{`
         .clawddy-ascii :global(.o) {
           color: #d76a45;
         }
         .clawddy-ascii :global(.b) {
-          color: rgb(28 25 23);
+          color: rgb(23 23 23);
           font-weight: 500;
         }
         .clawddy-ascii :global(.s) {
-          color: rgb(168 162 158);
-        }
-        :global(.dark) .clawddy-ascii :global(.o) {
-          color: #e88566;
-        }
-        :global(.dark) .clawddy-ascii :global(.b) {
-          color: rgb(245 245 244);
-        }
-        :global(.dark) .clawddy-ascii :global(.s) {
-          color: rgb(120 113 108);
+          color: rgb(163 163 163);
         }
       `}</style>
     </div>
