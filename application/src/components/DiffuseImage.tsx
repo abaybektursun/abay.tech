@@ -135,7 +135,7 @@ export function DiffuseImage({
   onLoad,
   onError,
 }: DiffuseImageProps) {
-  const effectiveDurationMs = durationMs ?? (priority ? 280 : 380);
+  const effectiveDurationMs = durationMs ?? (priority ? 750 : 850);
   const { rawSrc, intrinsicWidth, intrinsicHeight } = useMemo(
     () => unwrapStaticImport(src),
     [src]
@@ -280,10 +280,14 @@ export function DiffuseImage({
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
     }
+    // Double-rAF guarantees the browser paints the initial blurred frame
+    // before transitioning to blur(0px), preventing a sudden pop to sharp.
     rafRef.current = requestAnimationFrame(() => {
-      rafRef.current = null;
-      if (activeSrcRef.current !== capturedSrc) return;
-      setLoadState({ src: capturedSrc, status: 'diffusing' });
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        if (activeSrcRef.current !== capturedSrc) return;
+        setLoadState({ src: capturedSrc, status: 'diffusing' });
+      });
     });
   }, [highResSrc, onLoad]);
 
@@ -297,7 +301,7 @@ export function DiffuseImage({
       if (
         e.target === e.currentTarget &&
         status === 'diffusing' &&
-        (e.propertyName === 'opacity' || e.propertyName === 'filter')
+        e.propertyName === 'filter'
       ) {
         setLoadState({ src: highResSrc, status: 'settled' });
       }
@@ -311,12 +315,13 @@ export function DiffuseImage({
     ...(objectPosition ? { objectPosition } : {}),
   };
 
+  const opacityMs = Math.min(260, Math.round(effectiveDurationMs * 0.35));
   const stage2WrapperStyle: CSSProperties | undefined =
     status === 'loading'
       ? {
           opacity: 0,
-          filter: 'blur(8px)',
-          transform: 'scale(1.02)',
+          filter: 'blur(18px)',
+          transform: 'scale(1.04)',
           willChange: 'opacity, filter, transform',
         }
       : status === 'diffusing'
@@ -324,7 +329,7 @@ export function DiffuseImage({
             opacity: 1,
             filter: 'blur(0px)',
             transform: 'scale(1)',
-            transition: `opacity ${effectiveDurationMs}ms ${DIFFUSE_EASE}, filter ${effectiveDurationMs}ms ${DIFFUSE_EASE}, transform ${effectiveDurationMs}ms ${DIFFUSE_EASE}`,
+            transition: `opacity ${opacityMs}ms ease-out, filter ${effectiveDurationMs}ms ${DIFFUSE_EASE}, transform ${effectiveDurationMs}ms ${DIFFUSE_EASE}`,
             willChange: 'opacity, filter, transform',
           }
         : status === 'error'
@@ -361,8 +366,11 @@ export function DiffuseImage({
               className={cn('w-full h-full block', objectClasses || (fill ? 'object-cover' : ''))}
               style={{
                 ...sharedObjectStyle,
-                filter: 'blur(14px)',
-                transform: 'scale(1.05)',
+                filter: 'blur(24px)',
+                transform: 'scale(1.07)',
+                animation: isLowResVisible
+                  ? 'diffuseWarmup 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
+                  : undefined,
                 opacity: isLowResVisible ? 1 : 0,
                 transition: isInlinePreview ? undefined : 'opacity 160ms ease-out',
               }}

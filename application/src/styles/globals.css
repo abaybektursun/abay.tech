@@ -209,6 +209,17 @@ html::-webkit-scrollbar-thumb:hover {
   }
 }
 
+@keyframes diffuseWarmup {
+  0% {
+    filter: blur(28px);
+    transform: scale(1.08);
+  }
+  100% {
+    filter: blur(11px);
+    transform: scale(1.03);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
