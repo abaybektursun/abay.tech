@@ -18,14 +18,23 @@ export interface Series {
   description: string
   blurb: string
   parent?: string
+  featuredLink?: {
+    label: string
+    href: string
+  }
 }
 
 export const SERIES_META: Record<string, Series> = {
   'parameter-golf': {
     id: 'parameter-golf',
     label: 'Parameter Golf',
-    description: 'Notes and experiments from a parameter-efficient LM pre-training competition.',
-    blurb: 'Data selection, proxy systems, submission cleanup — written around the competition.',
+    description: 'Notes and experiments from OpenAI’s Parameter Golf LM pre-training competition.',
+    blurb:
+      'OpenAI’s challenge to train the best 16MB language model in 10 minutes on 8×H100s. I led the leaderboard for most of the contest, and OpenAI featured my work as one of nine highlighted submissions from thousands.',
+    featuredLink: {
+      label: 'Featured in OpenAI’s post',
+      href: 'https://openai.com/index/what-parameter-golf-taught-us/',
+    },
   },
   'model-autopsy': {
     id: 'model-autopsy',

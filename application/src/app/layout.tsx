@@ -1,22 +1,14 @@
 // src/app/layout.tsx
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Host_Grotesk, IBM_Plex_Mono } from "next/font/google";
+import { Inter, IBM_Plex_Mono } from "next/font/google";
 import Header from "@/components/header";
 import { MotionProvider } from "@/components/MotionProvider";
 import { SITE } from "@/config/site";
 import "@/styles/globals.css";
 import { GoogleAnalytics } from "@next/third-parties/google";
 
-const bricolage = Bricolage_Grotesque({
+const inter = Inter({
   subsets: ["latin"],
-  axes: ["opsz"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const hostGrotesk = Host_Grotesk({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
   variable: "--font-sans",
   display: "swap",
 });
@@ -70,10 +62,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      className={`${hostGrotesk.variable} ${ibmPlexMono.variable} ${bricolage.variable}`}
-    >
+    <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable}`}>
       <body className="min-h-screen flex flex-col bg-white text-[#2E2E2B] font-sans antialiased selection:bg-neutral-950 selection:text-white">
         <MotionProvider>
           <Header />

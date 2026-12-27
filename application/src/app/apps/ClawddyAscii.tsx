@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import styles from './ClawddyAscii.module.css';
 
 const FPS = 24;
 const FRAME_MS = 1000 / FPS;
@@ -21,7 +22,6 @@ class FrameLoop {
   private tick = (t: number) => {
     if (this.last === -1) this.last = t;
     let dt = t - this.last;
-    // Clamp catch-up after tab switch
     if (dt > FRAME_MS * 4) {
       this.last = t;
       dt = FRAME_MS;
@@ -38,6 +38,30 @@ class FrameLoop {
 export default function ClawddyAscii() {
   const containerRef = useRef<HTMLDivElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
+
+  // Scale the intrinsic 10px monospace <pre> smoothly to fit any container
+  // without ever hitting browser minimum-font-size clamping.
+  useEffect(() => {
+    const container = containerRef.current;
+    const pre = preRef.current;
+    if (!container || !pre) return;
+
+    const updateScale = () => {
+      const cw = container.clientWidth;
+      const ch = container.clientHeight;
+      const pw = pre.offsetWidth;
+      const ph = pre.offsetHeight;
+      if (!cw || !ch || !pw || !ph) return;
+      const scale = Math.min(cw / pw, ch / ph);
+      pre.style.transform = `scale(${scale})`;
+    };
+
+    const ro = new ResizeObserver(updateScale);
+    ro.observe(container);
+    ro.observe(pre);
+    updateScale();
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,33 +147,8 @@ export default function ClawddyAscii() {
   }, []);
 
   return (
-    <div
-      ref={containerRef}
-      className="clawddy-ascii w-full h-full flex items-center justify-center overflow-hidden"
-      style={{ containerType: 'size' }}
-    >
-      <pre
-        ref={preRef}
-        aria-hidden
-        className="leading-[1] tracking-[0] text-neutral-500 select-none whitespace-pre"
-        style={{
-          fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace',
-          fontSize: 'min(calc(100cqh / 28), calc(100cqw / 26))',
-          fontVariantLigatures: 'none',
-        }}
-      />
-      <style jsx>{`
-        .clawddy-ascii :global(.o) {
-          color: #d76a45;
-        }
-        .clawddy-ascii :global(.b) {
-          color: rgb(23 23 23);
-          font-weight: 500;
-        }
-        .clawddy-ascii :global(.s) {
-          color: rgb(163 163 163);
-        }
-      `}</style>
+    <div ref={containerRef} className={styles.root}>
+      <pre ref={preRef} aria-hidden className={styles.pre} />
     </div>
   );
 }

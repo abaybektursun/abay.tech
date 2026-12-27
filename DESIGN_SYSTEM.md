@@ -1,12 +1,11 @@
 # abay.tech Design System
 
-Single source of truth for visual design, typography, master grid, organic progressive image loading, motion, and link previews across `abay.tech`.
+Single source of truth for visual design, typography, layout, image loading, and link previews across `abay.tech`.
 
-## 1. Visual Philosophy
+## 1. Visual Principles
 
-- **Pure light mode only.** Never add dark themes, `.dark` blocks, `dark:` utility classes, or `next-themes`.
-- **Quiet-luxury architectural minimalism.** Pure `#FFFFFF` ground, warm stone `#F7F7F5` secondary tonal surfaces, deep charcoal ink `#0A0A09` / `#2E2E2B`, and generous negative space.
-- **Zero thin horizontal divider lines.** Separate sections and list items through vertical spacing and tonal `#F7F7F5` surfaces — never `border-t`, `border-b`, or `divide-y` rules.
+- **Light mode only.** Never add dark themes, `.dark` blocks, `dark:` utility classes, or `next-themes`.
+- **Clean, restrained minimalism.** Pure `#FFFFFF` ground, subtle `#F7F7F5` tonal surfaces, deep charcoal ink `#0A0A09` / `#2E2E2B`, generous negative space.
 - **No decorative clutter.** Never use `application/src/app/icon.svg` as a site logo, header emblem, or link-preview badge.
 
 ## 2. Core Tokens (`application/src/styles/globals.css`)
@@ -15,23 +14,25 @@ Single source of truth for visual design, typography, master grid, organic progr
 | --- | --- | --- |
 | Primary ground | `#FFFFFF` | `bg-white` |
 | Tonal surface | `#F7F7F5` (hover `#EFEFEA`) | Cards, callout plates, hover washes |
-| Primary ink | `#0A0A09` | `text-neutral-950` |
+| Primary ink | `#0A0A09` | `text-neutral-950` / `text-gray-900` |
 | Body prose ink | `#2E2E2B` / `#3B3A37` | Long-form reading copy |
-| Secondary / metadata ink | `#575652` / `#666560` | Subtitles, eyebrows, dates (`>= 5.7:1` contrast) |
-| Photographic / chart frame | `rgba(0, 0, 0, 0.06)` | `ring-1 ring-black/[0.06]` (only on photos & interactive charts) |
+| Secondary / metadata ink | `#575652` / `#666560` | Subtitles, dates (`>= 5.7:1` contrast) |
+| Hairline divider / frame | `#E5E7EB` / `rgba(0, 0, 0, 0.06)` | `border-gray-200` on article lists; `ring-1 ring-black/[0.06]` on photos & charts |
 
 ## 3. Typography (`application/src/app/layout.tsx`)
 
-Three intentional contemporary voices on pure white (zero pointy old-style serifs):
+Two clean, timeless voices on pure white:
 
-- **Display & Titles (`font-display` → `Bricolage Grotesque`, variable + `opsz` axis `12..96`):** Hero lockup, page titles (`34–42px`, `font-medium`, `-0.03em`), essay H1 (`46px`), section headings (`24–28px`, `-0.025em`), index/card titles (`19–22px`, `-0.018em`), callouts, and lining tabular stat numerals (`font-display-numerals`).
-- **UI & Body Sans (`font-sans` → `Host Grotesk`, variable, true normal + italic):** Navigation, buttons, body prose (`15.5–16px`, `leading-[1.68]`, `tracking-[-0.005em]`).
-- **Metadata & Instrument Mono (`font-mono` → `IBM Plex Mono`, weights `400`/`500`):** Eyebrows (`11px uppercase tracking-[0.13em]`), dates (`12px tabular-nums`), figure labels, and code.
+- **Primary Sans (`font-sans` & `font-display` → `Inter`, variable):** All headings, UI, navigation, cards, and body prose. Crisp, neutral, high-legibility proportions with tight negative tracking on large titles (`-0.025em` to `-0.03em`) and optical sizing enabled.
+- **Mono (`font-mono` → `IBM Plex Mono`, weights `400`/`500`):** Code blocks, tabular dates/numerals, and technical labels.
 
-## 4. Master Architectural Grid (`application/src/components/container.tsx`)
+## 4. Layout & Page Architecture (`application/src/components/container.tsx`)
 
-- **Single Master Container:** `max-w-[960px] mx-auto px-5 sm:px-8` (`960px` outer, `896px` inner track on `>= 640px`).
-- **Universal Left Spine:** Header, Homepage, Apps, Posts (`max-w-[660px]` flush-left), Essays (`max-w-[660px]` prose flush-left; `bleed` figures expand rightward to `896px`), Consulting, and Bucket List all align strictly to the same left edge. Testimonials is the one exception: a single centered `max-w-2xl` reading column.
+- **Master Container:** `max-w-[960px] mx-auto px-5 sm:px-8` (`960px` outer, `896px` inner track on `>= 640px`).
+- **Projects Information Architecture:**
+  - `/projects` — simple 3-way gateway linking to **AI & ML Research** (`/posts`), **Apps** (`/apps`), and **Beyond Tech** (`/personal`).
+  - `/posts` & `/personal` — centered `max-w-2xl` reading feed (`PostCard` + fanned stacked-paper `SeriesStackCard` with `border-b border-gray-200`).
+  - `/apps` — `AppsShowcaseGrid` magnetic 3D showcase cards with live scaled `ClawddyAscii`.
 - **Canonical modules:**
   - Site config: `application/src/config/site.ts` (`SITE`).
   - Editorial primitives: `application/src/components/editorial/index.tsx`.
@@ -39,11 +40,7 @@ Three intentional contemporary voices on pure white (zero pointy old-style serif
 
 ## 5. Primary Organic Image Diffusion Loader (`application/src/components/DiffuseImage.tsx`)
 
-All content images across the site MUST use `DiffuseImage` instead of raw `<img>` or un-diffused `<Image>`:
-
-- **Stage 1 (Instant low-res preview):** Uses embedded `StaticImageData.blurDataURL` or a real `/_next/image?url=...&w=48&q=25` thumbnail softly blurred (`blur(20px) scale(1.06)`) over `#F7F7F5`.
-- **Stage 2 (Real high-res fetch + `img.decode()`):** Fetches responsive `srcSet` via `next/image`'s `getImageProps`, waits for actual network load + `img.decode()`, then smoothly diffuses from soft blur into crisp clarity (`650ms cubic-bezier(0.22, 1, 0.36, 1)`) and unmounts Stage 1 on `settled` (zero lingering GPU cost).
-- Handles cached hits synchronously in `useLayoutEffect`, respects `prefers-reduced-motion`, supports `fill` and intrinsic `width`/`height`, and preserves Tailwind `group-hover:scale-*` transforms on `imgClassName`.
+All content images across the site use `DiffuseImage` for progressive blur-to-sharp loading, synchronous cache hits, and `prefers-reduced-motion` support.
 
 ## 6. Link Previews (OpenGraph)
 

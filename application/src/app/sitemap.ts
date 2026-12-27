@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/hyrox/reference`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/posts`, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${SITE_URL}/apps`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${SITE_URL}/personal`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/apps/growth-tools`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/consulting`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/testimonials`, changeFrequency: 'monthly', priority: 0.6 },
