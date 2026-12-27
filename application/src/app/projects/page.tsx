@@ -80,17 +80,10 @@ function SectionVisual({ id }: { id: 'research' | 'apps' | 'personal' }) {
 export default function ProjectsPage() {
   return (
     <Container>
-      <div className="pt-2 md:pt-6 pb-20">
-        <header className="max-w-[560px] mb-12 animate-fade-up">
-          <h1 className="font-display font-medium text-[34px] sm:text-[42px] leading-[1.06] tracking-[-0.03em] text-neutral-950">
-            Projects
-          </h1>
-        </header>
+      <div className="pt-4 md:pt-10 pb-20">
+        <h1 className="sr-only">Projects</h1>
 
-        <div
-          className="grid grid-cols-1 md:grid-cols-3 gap-7 animate-fade-up"
-          style={{ animationDelay: '60ms' }}
-        >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-7 animate-fade-up">
           {SECTIONS.map((section) => (
             <Link key={section.id} href={section.href} className="group block">
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#F7F7F5] ring-1 ring-black/[0.06]">

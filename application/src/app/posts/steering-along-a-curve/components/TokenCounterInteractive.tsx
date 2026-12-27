@@ -230,7 +230,10 @@ export default function TokenCounterInteractive() {
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline justify-between gap-3 mb-2">
             <span className="text-xs font-medium text-[#5F5C56]">
-              Next-token linebreak probability <span className="hx-mono text-[#141413]">P(\n)</span>
+              Next-token linebreak probability{" "}
+              <span className="hx-mono text-[#141413]">
+                P(<code className="rounded bg-white px-1 py-[1px] ring-1 ring-black/[0.08]">\n</code>)
+              </span>
             </span>
             <span
               className="hx-serif-num text-[20px] leading-none font-normal"

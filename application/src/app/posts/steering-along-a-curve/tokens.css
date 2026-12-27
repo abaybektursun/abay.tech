@@ -50,21 +50,6 @@
   overflow: hidden;
 }
 
-/* Inline & display mathematical notation */
-.hx-math {
-  font-family: Georgia, Cambria, "Times New Roman", serif;
-  font-style: italic;
-  font-size: 1.04em;
-  color: var(--hx-ink);
-  white-space: nowrap;
-}
-.hx-math sub,
-.hx-math sup {
-  font-style: normal;
-  font-size: 0.72em;
-  line-height: 0;
-}
-
 /* Range slider */
 .hx-article input[type="range"].hx-range {
   -webkit-appearance: none;

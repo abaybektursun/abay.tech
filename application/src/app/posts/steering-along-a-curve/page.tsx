@@ -1,6 +1,8 @@
 "use client";
 
-import { ReactNode } from "react";
+import { Fragment, ReactNode } from "react";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import { COPY } from "./copy";
 import data from "./data/helixscale.json";
 
@@ -15,6 +17,50 @@ import Comments from "@/components/comments";
 import { PostEyebrowWithProvenance } from "@/components/ui/ai-provenance";
 
 import "./tokens.css";
+
+function Latex({ expr, block = false }: { expr: string; block?: boolean }) {
+  const html = katex.renderToString(expr, {
+    displayMode: block,
+    throwOnError: false,
+    output: "html",
+  });
+  return block ? (
+    <div
+      className="overflow-x-auto text-neutral-950"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  ) : (
+    <span
+      className="text-neutral-950"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
+/** Parses inline $latex$ and `code/token` spans cleanly with zero runtime overhead. */
+function RichText({ text }: { text: string }) {
+  const parts = text.split(/(\$[^$]+\$|`[^`]+`)/g);
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
+          return <Latex key={i} expr={part.slice(1, -1)} />;
+        }
+        if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+          return (
+            <code
+              key={i}
+              className="mx-[1px] inline-block rounded bg-[#F7F7F5] px-1.5 py-[1px] font-mono text-[0.86em] leading-snug text-neutral-950 ring-1 ring-black/[0.08] whitespace-pre"
+            >
+              {part.slice(1, -1)}
+            </code>
+          );
+        }
+        return <Fragment key={i}>{part}</Fragment>;
+      })}
+    </>
+  );
+}
 
 export default function SteeringAlongACurvePage() {
   const c = COPY;
@@ -36,7 +82,7 @@ export default function SteeringAlongACurvePage() {
           </h1>
 
           <p className="mt-5 text-[17px] sm:text-[18px] leading-[1.65] text-[#575652]">
-            {c.hero.deck}
+            <RichText text={c.hero.deck} />
           </p>
         </header>
 
@@ -55,7 +101,7 @@ export default function SteeringAlongACurvePage() {
             <HelixManifoldSandbox qwenScales={data.dose.qwen3} />
           </Figure>
           <p className="text-[16px] leading-[1.76] text-[#2E2E2B]">
-            {c.geometry.closing}
+            <RichText text={c.geometry.closing} />
           </p>
         </Section>
 
@@ -69,47 +115,23 @@ export default function SteeringAlongACurvePage() {
 
         {/* Section 4 */}
         <Section id="sec-control" title={c.control.title}>
-          <div className="mt-5 space-y-5 text-[16px] leading-[1.76] text-[#2E2E2B]">
-            <p>
-              Let <span className="hx-math">U<sub>6</sub></span> be the top six right singular vectors of the centered mean matrix{" "}
-              <span className="hx-math">M</span> (shape <span className="font-mono text-[13.5px] text-neutral-950">d<sub>model</sub> × 6</span>, fit strictly on{" "}
-              <span className="hx-math">c</span> ≤ 120). Projecting a token vector <span className="hx-math">h</span> into that 6D basis gives{" "}
-              <span className="hx-math">z = U<sub>6</sub><sup>T</sup>(h − μ)</span> in six coordinates. For any desired scale{" "}
-              <span className="hx-math">s</span>, a single closed-form ridge regression inside those 6 dimensions solves for the{" "}
-              <span className="font-mono text-[13.5px] text-neutral-950">6×6</span> matrix <span className="hx-math">A<sub>s</sub></span> and 6-vector{" "}
-              <span className="hx-math">b<sub>s</sub></span> that map <span className="hx-math">z(c)</span> onto{" "}
-              <span className="hx-math">z(c / s)</span>.
-            </p>
-            <p>
-              During inference, on current-line tokens across two adjacent layers (L14–L15 in Qwen3-4B, L4–L5 in Llama-3.2-3B), we replace only those 6 coordinates while leaving the other{" "}
-              <span className="hx-math">d<sub>model</sub> − 6</span> dimensions untouched. Across two layers, the operator has{" "}
-              <strong className="font-medium text-neutral-950">84 affine parameters</strong> (<span className="font-mono text-[13.5px]">2 × (36 + 6)</span>) and fits in 0.71 seconds on a CPU with zero gradients.
-            </p>
+          <Body items={c.control.body.slice(0, 2)} />
+
+          {/* KaTeX display math block */}
+          <div className="my-8 rounded-xl bg-[#F7F7F5] px-5 sm:px-6 py-5 overflow-x-auto">
+            <Latex
+              block
+              expr={String.raw`\begin{aligned}
+z &= U_6^\top (h - \mu) && \text{\small project into 6D helical basis} \\[4pt]
+z' &= A_s z + b_s && \text{\small ridge fit mapping } c \to c / s \\[4pt]
+h' &= h + U_6 (z' - z) && \text{\small replace 6 coords across 2 layers (84 params)}
+\end{aligned}`}
+            />
           </div>
 
-          {/* Quiet display math block */}
-          <div className="my-8 rounded-xl bg-[#F7F7F5] px-6 py-5 space-y-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="hx-math text-[18px] sm:text-[19px]">
-                z = U<sub>6</sub><sup>T</sup>(h − μ)
-              </span>
-              <span className="font-mono text-[12px] text-[#666560]">project into 6D helical basis</span>
-            </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="hx-math text-[18px] sm:text-[19px]">
-                z′ = A<sub>s</sub> z + b<sub>s</sub>
-              </span>
-              <span className="font-mono text-[12px] text-[#666560]">ridge fit mapping c → c / s</span>
-            </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="hx-math text-[18px] sm:text-[19px]">
-                h′ = h + U<sub>6</sub>(z′ − z)
-              </span>
-              <span className="font-mono text-[12px] text-[#666560]">replace 6 coords across 2 layers (84 params)</span>
-            </div>
-          </div>
-
-          <p className="text-[16px] leading-[1.76] text-[#2E2E2B]">{c.control.body[2]}</p>
+          <p className="text-[16px] leading-[1.76] text-[#2E2E2B]">
+            <RichText text={c.control.body[2]} />
+          </p>
 
           <Figure number="Fig. 4" caption={c.figures.dose}>
             <DoseResponseExplorer
@@ -120,7 +142,7 @@ export default function SteeringAlongACurvePage() {
           </Figure>
 
           <p className="text-[14px] leading-[1.68] text-[#666560] mt-4">
-            {c.control.caveat}
+            <RichText text={c.control.caveat} />
           </p>
         </Section>
 
@@ -148,10 +170,10 @@ export default function SteeringAlongACurvePage() {
             {c.ood.negatives.map((neg) => (
               <div key={neg.label} className="space-y-2">
                 <h3 className="text-[16px] font-medium tracking-[-0.015em] text-neutral-950">
-                  {neg.label}
+                  <RichText text={neg.label} />
                 </h3>
                 <p className="text-[15.5px] leading-[1.72] text-[#575652]">
-                  {neg.body}
+                  <RichText text={neg.body} />
                 </p>
               </div>
             ))}
@@ -169,7 +191,7 @@ export default function SteeringAlongACurvePage() {
                 Scope &amp; limitations
               </h3>
               <p className="text-[14px] leading-[1.68] text-[#575652]">
-                {c.implications.limits}
+                <RichText text={c.implications.limits} />
               </p>
             </div>
 
@@ -240,7 +262,7 @@ function Body({ items }: { items: readonly string[] }) {
     <div className="mt-4 space-y-5">
       {items.map((p, i) => (
         <p key={i} className="text-[16px] leading-[1.76] text-[#2E2E2B]">
-          {p}
+          <RichText text={p} />
         </p>
       ))}
     </div>
@@ -261,7 +283,7 @@ function Figure({
       {children}
       <figcaption className="mt-3 px-1 md:px-16 lg:px-28 text-[13.5px] leading-[1.62] text-[#666560]">
         <span className="font-medium text-neutral-950 mr-1.5">{number}.</span>
-        {caption}
+        <RichText text={caption} />
       </figcaption>
     </figure>
   );
