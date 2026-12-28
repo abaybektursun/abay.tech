@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Container from '@/components/container';
 import DiffuseImage from '@/components/DiffuseImage';
+import Live3DPlate from '@/components/live-3d/Live3DPlate';
 import ClawddyAscii from '@/app/apps/ClawddyAscii';
 import steeringPlate from '@/app/posts/steering-along-a-curve/opengraph-image.jpg';
 import hyroxPlate from '@/app/hyrox/opengraph-image.jpg';
@@ -66,13 +67,13 @@ function SectionVisual({ id }: { id: 'research' | 'apps' | 'personal' }) {
   }
 
   return (
-    <DiffuseImage
+    <Live3DPlate
+      plateId={id === 'research' ? 'steering-along-a-curve' : 'hyrox'}
       src={id === 'research' ? steeringPlate : hyroxPlate}
       alt=""
-      fill
       priority
       sizes="(max-width: 768px) 100vw, 290px"
-      imgClassName="object-cover transition-transform duration-700 ease-smooth group-hover:scale-[1.04]"
+      imgClassName="object-cover transition-transform duration-700 ease-smooth group-hover:scale-[1.02]"
     />
   );
 }

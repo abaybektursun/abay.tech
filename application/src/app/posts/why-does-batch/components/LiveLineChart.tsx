@@ -23,13 +23,11 @@ export type ChartDatum = Record<string, number | undefined> & { step: number }
 
 interface LiveLineChartProps {
   title: string
-  subtitle?: string
   data: ChartDatum[]
   series: SeriesSpec[]
   variant?: 'line' | 'area'
   yDomain?: [number | 'auto', number | 'auto']
   yFormat?: (val: number) => string
-  emptyLabel?: string
   height?: number
 }
 
@@ -42,65 +40,52 @@ function defaultFormat(v: number): string {
 
 export default function LiveLineChart({
   title,
-  subtitle,
   data,
   series,
   variant = 'line',
   yDomain = ['auto', 'auto'],
   yFormat = defaultFormat,
-  emptyLabel = 'Click Train to stream live measurements',
-  height = 230,
+  height = 220,
 }: LiveLineChartProps) {
   const hasPoints = data.length > 0
 
   return (
-    <div className="rounded-xl bg-white p-4 ring-1 ring-black/[0.06] flex flex-col">
-      <div className="mb-3 flex items-baseline justify-between gap-2">
-        <div className="text-[13.5px] font-medium tracking-[-0.012em] text-[#0A0A09]">
-          {title}
-        </div>
-        {subtitle && (
-          <div className="font-mono text-[10.5px] uppercase tracking-[0.11em] text-[#7A7974]">
-            {subtitle}
-          </div>
-        )}
+    <div className="flex flex-col bg-white">
+      <div className="mb-1.5 text-center text-[13px] font-medium text-neutral-800">
+        {title}
       </div>
 
       <div style={{ height }} className="w-full relative">
         {!hasPoints ? (
-          <div className="h-full w-full rounded-lg bg-[#FAFAF8] flex flex-col items-center justify-center gap-1.5 text-center px-4">
-            <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#8C8B85]">
-              awaiting run
-            </div>
-            <div className="text-[12.5px] text-[#666560]">{emptyLabel}</div>
+          <div className="h-full w-full border-l border-b border-[#CCCCCC] flex items-center justify-center text-[12px] text-[#888888]">
+            Click Train to run
           </div>
         ) : variant === 'area' ? (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 8, right: 10, left: -12, bottom: 2 }}>
-              <CartesianGrid stroke="#EFEFEB" strokeDasharray="3 3" vertical={false} />
+            <AreaChart data={data} margin={{ top: 6, right: 8, left: -12, bottom: 2 }}>
+              <CartesianGrid stroke="#EEEEEE" strokeDasharray="2 2" />
               <XAxis
                 dataKey="step"
-                tick={{ fontSize: 10.5, fill: '#7A7974', fontFamily: 'var(--font-ibm-plex-mono), monospace' }}
-                tickLine={false}
-                axisLine={{ stroke: '#E5E5E0' }}
+                tick={{ fontSize: 10.5, fill: '#666666', fontFamily: 'var(--font-ibm-plex-mono), monospace' }}
+                tickLine={{ stroke: '#CCCCCC' }}
+                axisLine={{ stroke: '#999999' }}
                 minTickGap={24}
               />
               <YAxis
                 domain={yDomain}
                 tickFormatter={yFormat}
-                tick={{ fontSize: 10.5, fill: '#7A7974', fontFamily: 'var(--font-ibm-plex-mono), monospace' }}
-                tickLine={false}
-                axisLine={false}
-                width={52}
+                tick={{ fontSize: 10.5, fill: '#666666', fontFamily: 'var(--font-ibm-plex-mono), monospace' }}
+                tickLine={{ stroke: '#CCCCCC' }}
+                axisLine={{ stroke: '#999999' }}
+                width={50}
               />
               <Tooltip
                 contentStyle={{
                   background: '#FFFFFF',
-                  border: '1px solid rgba(10,10,9,0.08)',
-                  borderRadius: '10px',
-                  boxShadow: '0 8px 24px -8px rgba(10,10,9,0.12)',
-                  fontSize: '12px',
-                  padding: '8px 10px',
+                  border: '1px solid #D4D4D4',
+                  borderRadius: '4px',
+                  fontSize: '11.5px',
+                  padding: '6px 8px',
                 }}
                 labelFormatter={(step) => `Step ${step}`}
                 formatter={(val: number, name: string) => [yFormat(Number(val)), name]}
@@ -108,13 +93,13 @@ export default function LiveLineChart({
               {series.map((s) => (
                 <Area
                   key={s.key}
-                  type="monotone"
+                  type="linear"
                   dataKey={s.key}
                   name={s.label}
                   stroke={s.color}
                   fill={s.color}
-                  fillOpacity={0.1}
-                  strokeWidth={1.9}
+                  fillOpacity={0.14}
+                  strokeWidth={1.6}
                   strokeDasharray={s.dashed ? '4 3' : undefined}
                   dot={false}
                   isAnimationActive={false}
@@ -125,31 +110,30 @@ export default function LiveLineChart({
           </ResponsiveContainer>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 8, right: 10, left: -12, bottom: 2 }}>
-              <CartesianGrid stroke="#EFEFEB" strokeDasharray="3 3" vertical={false} />
+            <LineChart data={data} margin={{ top: 6, right: 8, left: -12, bottom: 2 }}>
+              <CartesianGrid stroke="#EEEEEE" strokeDasharray="2 2" />
               <XAxis
                 dataKey="step"
-                tick={{ fontSize: 10.5, fill: '#7A7974', fontFamily: 'var(--font-ibm-plex-mono), monospace' }}
-                tickLine={false}
-                axisLine={{ stroke: '#E5E5E0' }}
+                tick={{ fontSize: 10.5, fill: '#666666', fontFamily: 'var(--font-ibm-plex-mono), monospace' }}
+                tickLine={{ stroke: '#CCCCCC' }}
+                axisLine={{ stroke: '#999999' }}
                 minTickGap={24}
               />
               <YAxis
                 domain={yDomain}
                 tickFormatter={yFormat}
-                tick={{ fontSize: 10.5, fill: '#7A7974', fontFamily: 'var(--font-ibm-plex-mono), monospace' }}
-                tickLine={false}
-                axisLine={false}
-                width={52}
+                tick={{ fontSize: 10.5, fill: '#666666', fontFamily: 'var(--font-ibm-plex-mono), monospace' }}
+                tickLine={{ stroke: '#CCCCCC' }}
+                axisLine={{ stroke: '#999999' }}
+                width={50}
               />
               <Tooltip
                 contentStyle={{
                   background: '#FFFFFF',
-                  border: '1px solid rgba(10,10,9,0.08)',
-                  borderRadius: '10px',
-                  boxShadow: '0 8px 24px -8px rgba(10,10,9,0.12)',
-                  fontSize: '12px',
-                  padding: '8px 10px',
+                  border: '1px solid #D4D4D4',
+                  borderRadius: '4px',
+                  fontSize: '11.5px',
+                  padding: '6px 8px',
                 }}
                 labelFormatter={(step) => `Step ${step}`}
                 formatter={(val: number, name: string) => [yFormat(Number(val)), name]}
@@ -157,11 +141,11 @@ export default function LiveLineChart({
               {series.map((s) => (
                 <Line
                   key={s.key}
-                  type="monotone"
+                  type="linear"
                   dataKey={s.key}
                   name={s.label}
                   stroke={s.color}
-                  strokeWidth={2}
+                  strokeWidth={1.7}
                   strokeDasharray={s.dashed ? '4 3' : undefined}
                   dot={false}
                   isAnimationActive={false}
@@ -173,16 +157,13 @@ export default function LiveLineChart({
         )}
       </div>
 
-      {/* Compact editorial legend */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+      {/* Classic C3-style centered bottom legend */}
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1">
         {series.map((s) => (
-          <div key={s.key} className="inline-flex items-center gap-1.5 text-[11.5px] text-[#575652]">
+          <div key={s.key} className="inline-flex items-center gap-1.5 text-[11px] text-[#555555]">
             <span
-              className="inline-block h-[2.5px] w-3.5 rounded-full"
-              style={{
-                backgroundColor: s.dashed ? 'transparent' : s.color,
-                borderTop: s.dashed ? `2px dashed ${s.color}` : undefined,
-              }}
+              className="inline-block h-2.5 w-2.5 shrink-0"
+              style={{ backgroundColor: s.color }}
               aria-hidden="true"
             />
             <span>{s.label}</span>

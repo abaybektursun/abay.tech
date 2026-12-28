@@ -1,64 +1,60 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
-import Container from "@/components/container";
-import Comments from "@/components/comments";
-import { cn } from "@/lib/utils";
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import { Check, Copy } from 'lucide-react';
+import Comments from '@/components/comments';
+import { cn } from '@/lib/utils';
+import { SITE } from '@/config/site';
 
 /**
- * Unified editorial primitives for long-form essays, research notes, and case studies.
- * Locked flush-left to the Master 960px Container Spine (`660px` prose measure;
- * bleed figures expand cleanly rightward to the full `896px` track).
- * Newsreader (optical serif) + IBM Plex Sans + IBM Plex Mono. Zero horizontal rules.
+ * Unified article layout system for abay.tech — modeled on thinkingmachines.ai/blog/:
+ * - Centered 660px prose column (max-w-[660px] mx-auto px-5)
+ * - Centered header (710px max title, clean centered publish metadata)
+ * - Exact vertical rhythm: 17px/1.64 body, 1.45rem paragraph spacing,
+ *   3.1rem / 1.2rem H2 margins, 2.8rem / 1.05rem H3 margins, 1.8rem figure spacing
+ * - Clean Citation + BibTeX blocks (#F3F3F2) with hover copy buttons
+ * - Zero numbered eyebrows, zero decorative chrome
  */
 
 export function EditorialArticle({
   children,
-  backHref = "/projects",
-  backLabel = "Projects",
   showComments = true,
-  width = "reading",
+  citation,
   className,
 }: {
   children: ReactNode;
   backHref?: string | null;
   backLabel?: string;
   showComments?: boolean;
-  width?: "reading" | "wide";
+  width?: 'reading' | 'wide';
+  citation?: {
+    slug: string;
+    title: string;
+    date: string;
+    bibtexKey: string;
+    author?: string;
+  };
   className?: string;
 }) {
   return (
-    <Container>
+    <div className="bg-white w-full overflow-x-clip">
       <article
         className={cn(
-          "pt-2 md:pt-6 pb-16 text-[#2E2E2B] antialiased animate-fade-up",
-          width === "wide" ? "max-w-[896px]" : "max-w-[896px]",
+          'max-w-[702px] mx-auto px-[1.3rem] pt-6 sm:pt-10 pb-20 text-[16.5px] sm:text-[17px] leading-[1.64] text-[#282828] antialiased',
           className
         )}
       >
-        <div className={width === "wide" ? "max-w-[896px]" : "max-w-[660px]"}>
-          {backHref && (
-            <div className="mb-8">
-              <Link
-                href={backHref}
-                className="inline-flex items-center gap-1.5 text-[13px] text-[#666560] hover:text-neutral-950 transition-colors"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{backLabel}</span>
-              </Link>
-            </div>
-          )}
-        </div>
-
         {children}
 
+        {citation && <EditorialCitation {...citation} />}
+
         {showComments && (
-          <div className="mt-24 max-w-[660px]">
+          <div className="mt-16 pt-8 border-t border-black/[0.08]">
             <Comments />
           </div>
         )}
       </article>
-    </Container>
+    </div>
   );
 }
 
@@ -76,23 +72,19 @@ export function EditorialHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("mb-12 max-w-[660px]", className)}>
-      {eyebrow && (
-        <div className="mb-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#666560]">
-          {eyebrow}
-        </div>
-      )}
-      <h1 className="font-display font-medium text-[34px] sm:text-[46px] tracking-[-0.03em] leading-[1.06] text-neutral-950 text-balance">
+    <header className={cn('text-center max-w-[710px] mx-auto mb-10 sm:mb-12', className)}>
+      <h1 className="text-[30px] sm:text-[40px] font-semibold tracking-[-0.03em] leading-[1.14] text-neutral-950 text-balance">
         {title}
       </h1>
       {deck && (
-        <p className="mt-5 text-[16.5px] sm:text-[17.5px] leading-[1.64] text-[#575652] max-w-[56ch]">
+        <p className="mt-4 text-[17px] sm:text-[18.5px] leading-[1.58] text-[#575652] max-w-[600px] mx-auto">
           {deck}
         </p>
       )}
-      {meta && (
-        <div className="mt-4 font-mono text-[12px] text-[#666560] tabular-nums">
-          {meta}
+      {(eyebrow || meta) && (
+        <div className="mt-4 flex flex-col items-center gap-1.5 text-[14px] text-[#676767]">
+          {eyebrow && <div>{eyebrow}</div>}
+          {meta && <div className="font-mono text-[12.5px] text-[#676767] tabular-nums">{meta}</div>}
         </div>
       )}
     </header>
@@ -100,12 +92,12 @@ export function EditorialHeader({
 }
 
 export function EditorialSection({
-  number,
-  eyebrow,
+  id,
   title,
   children,
   className,
 }: {
+  id?: string;
   number?: string;
   eyebrow?: string;
   title?: ReactNode;
@@ -113,27 +105,33 @@ export function EditorialSection({
   className?: string;
 }) {
   return (
-    <section className={cn("mt-20", className)}>
-      <div className="max-w-[660px]">
-        {(number || eyebrow) && (
-          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#666560]">
-            {number && <span className="font-medium text-neutral-950">{number}</span>}
-            {number && eyebrow && (
-              <span className="text-[#B8B7B2]" aria-hidden="true">
-                /
-              </span>
-            )}
-            {eyebrow && <span>{eyebrow}</span>}
-          </div>
-        )}
-        {title && (
-          <h2 className="mt-3 font-display font-medium text-[24px] sm:text-[28px] tracking-[-0.025em] leading-[1.16] text-neutral-950 text-balance">
-            {title}
-          </h2>
-        )}
-      </div>
+    <section id={id} className={cn('mt-[3.1rem] scroll-mt-24', className)}>
+      {title && (
+        <h2 className="mb-[1.2rem] text-[22px] sm:text-[24px] font-semibold tracking-[-0.02em] leading-[1.32] text-neutral-950 text-balance">
+          {title}
+        </h2>
+      )}
       {children}
     </section>
+  );
+}
+
+export function EditorialSubheading({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <h3
+      className={cn(
+        'mt-[2.4rem] mb-[0.95rem] text-[18px] sm:text-[19px] font-semibold tracking-[-0.015em] leading-[1.35] text-neutral-950',
+        className
+      )}
+    >
+      {children}
+    </h3>
   );
 }
 
@@ -145,12 +143,7 @@ export function EditorialProse({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "mt-5 max-w-[660px] space-y-4 text-[16px] leading-[1.7] tracking-[-0.004em] text-[#2E2E2B]",
-        className
-      )}
-    >
+    <div className={cn('space-y-[1.45rem]', className)}>
       {items.map((paragraph, index) => (
         <p key={index}>{paragraph}</p>
       ))}
@@ -158,72 +151,40 @@ export function EditorialProse({
   );
 }
 
-export interface EditorialStatItem {
-  stat: string;
-  headline: string;
-  body: string;
-}
-
-function formatStatGlyphs(stat: string) {
-  if (!stat.includes("→")) return stat;
-  const parts = stat.split("→");
-  return (
-    <>
-      {parts[0].trim()}
-      <span className="font-sans text-[0.68em] font-medium mx-1.5 align-[0.05em] text-[#7A7974]">
-        →
-      </span>
-      {parts[1].trim()}
-    </>
-  );
-}
-
-export function EditorialStatList({
-  eyebrow,
-  items,
-  closing,
+export function EditorialFigure({
+  number,
+  caption,
+  bleed = false,
+  children,
   className,
 }: {
-  eyebrow?: string;
-  items: readonly EditorialStatItem[];
-  closing?: ReactNode;
+  number?: string;
+  caption?: ReactNode;
+  bleed?: boolean;
+  children: ReactNode;
   className?: string;
 }) {
   return (
-    <section className={cn("mb-16 max-w-[660px]", className)}>
-      {eyebrow && (
-        <div className="mb-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#666560]">
-          {eyebrow}
-        </div>
+    <figure
+      className={cn(
+        'my-[1.8rem]',
+        bleed && 'md:-mx-12 lg:-mx-20',
+        className
       )}
-      <div className="rounded-2xl bg-[#F7F7F5] p-6 sm:p-7">
-        <ul className="space-y-8">
-          {items.map((item, i) => (
-            <li
-              key={i}
-              className="grid grid-cols-1 sm:grid-cols-[148px_1fr] gap-x-6 gap-y-2 items-start"
-            >
-              <div className="font-display font-display-numerals font-medium text-[32px] sm:text-[36px] leading-none tracking-[-0.03em] text-neutral-950 whitespace-nowrap sm:pt-0.5">
-                {formatStatGlyphs(item.stat)}
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-[15.5px] font-medium tracking-[-0.012em] leading-[1.38] text-neutral-950">
-                  {item.headline}
-                </h3>
-                <p className="mt-1.5 text-[14.5px] leading-[1.66] text-[#575652]">
-                  {item.body}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-      {closing && (
-        <p className="mt-6 max-w-[660px] text-[15.5px] leading-[1.68] text-[#575652]">
-          {closing}
-        </p>
+    >
+      {children}
+      {caption && (
+        <figcaption
+          className={cn(
+            'mt-2.5 text-[13px] leading-[1.45] text-[#676767]',
+            bleed && 'md:px-12 lg:px-20'
+          )}
+        >
+          {number && <span className="font-medium text-neutral-950 mr-1.5">{number}.</span>}
+          {caption}
+        </figcaption>
       )}
-    </section>
+    </figure>
   );
 }
 
@@ -237,44 +198,12 @@ export function EditorialFrame({
   return (
     <div
       className={cn(
-        "rounded-2xl bg-white ring-1 ring-black/[0.06] overflow-hidden",
+        'rounded-xl border border-black/[0.08] bg-white overflow-hidden',
         className
       )}
     >
       {children}
     </div>
-  );
-}
-
-export function EditorialFigure({
-  number,
-  caption,
-  bleed = false,
-  children,
-  className,
-}: {
-  number: string;
-  caption: ReactNode;
-  bleed?: boolean;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <figure
-      className={cn(
-        "my-10",
-        bleed ? "max-w-[896px]" : "max-w-[660px]",
-        className
-      )}
-    >
-      {children}
-      <figcaption className="mt-3.5 max-w-[660px] flex items-baseline gap-3 text-[13px] leading-[1.58] text-[#575652]">
-        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#666560] shrink-0 tabular-nums">
-          {number}
-        </span>
-        <span>{caption}</span>
-      </figcaption>
-    </figure>
   );
 }
 
@@ -288,11 +217,116 @@ export function EditorialCallout({
   return (
     <blockquote
       className={cn(
-        "my-9 max-w-[660px] rounded-2xl bg-[#F7F7F5] px-7 py-6 font-display font-normal text-[19px] sm:text-[21px] leading-[1.45] tracking-[-0.018em] text-neutral-950",
+        'my-[1.6rem] ml-3 border-l-2 border-black/20 pl-5 py-0.5 text-[#504945]',
         className
       )}
     >
       {children}
     </blockquote>
+  );
+}
+
+export function EditorialStatList({
+  eyebrow,
+  items,
+  className,
+}: {
+  eyebrow?: string;
+  items: readonly { label: string; value: string; note?: string }[];
+  className?: string;
+}) {
+  return (
+    <div className={cn('my-[1.8rem] overflow-x-auto', className)}>
+      {eyebrow && (
+        <div className="mb-2 text-[13px] font-medium text-[#676767]">{eyebrow}</div>
+      )}
+      <table className="w-full border-collapse text-left text-[13.5px] leading-[1.5]">
+        <tbody className="divide-y divide-black/[0.07]">
+          {items.map((item) => (
+            <tr key={item.label}>
+              <td className="py-2.5 pr-4 font-medium text-neutral-950 whitespace-nowrap">
+                {item.label}
+              </td>
+              <td className="py-2.5 px-4 font-mono text-[13px] text-neutral-900 whitespace-nowrap tabular-nums">
+                {item.value}
+              </td>
+              <td className="py-2.5 pl-4 text-[#676767]">{item.note ?? ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function CopyPre({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    });
+  };
+
+  return (
+    <div className="group relative my-3">
+      <pre className="overflow-x-auto rounded-[0.45rem] bg-[#F3F3F2] px-4 py-3.5 pr-11 font-mono text-[12.5px] leading-[1.6] text-[#504945] select-all">
+        <code>{text}</code>
+      </pre>
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={copied ? 'Copied' : 'Copy citation'}
+        className="absolute top-2.5 right-2.5 inline-flex items-center justify-center rounded-md p-1.5 text-[#676767] opacity-0 transition-all group-hover:opacity-100 focus:opacity-100 hover:bg-black/[0.06] hover:text-neutral-950"
+      >
+        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Thinking Machines-style Citation & BibTeX block at the end of every article.
+ */
+export function EditorialCitation({
+  slug,
+  title,
+  date,
+  bibtexKey,
+  author = SITE.name,
+}: {
+  slug: string;
+  title: string;
+  date: string;
+  bibtexKey: string;
+  author?: string;
+}) {
+  const parsed = new Date(`${date}T00:00:00`);
+  const year = isNaN(parsed.getTime()) ? date.slice(0, 4) : String(parsed.getFullYear());
+  const monthYear = isNaN(parsed.getTime())
+    ? date
+    : parsed.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const url = `${SITE.url}/posts/${slug}`;
+
+  const plainCitation = `${author}, "${title}",\n${SITE.domain}, ${monthYear}.`;
+  const bibtex = `@article{${bibtexKey},
+  author = {${author}},
+  title = {${title}},
+  journal = {${SITE.domain}},
+  year = {${year}},
+  note = {${url}}
+}`;
+
+  return (
+    <section id="citation" className="mt-[3.1rem] scroll-mt-24">
+      <h2 className="mb-[1.2rem] text-[22px] sm:text-[24px] font-semibold tracking-[-0.02em] leading-[1.32] text-neutral-950">
+        Citation
+      </h2>
+      <p className="mb-2 text-[15.5px] text-[#282828]">Please cite this work as:</p>
+      <CopyPre text={plainCitation} />
+      <p className="mt-5 mb-2 text-[15.5px] text-[#282828]">Or use the BibTeX citation:</p>
+      <CopyPre text={bibtex} />
+    </section>
   );
 }

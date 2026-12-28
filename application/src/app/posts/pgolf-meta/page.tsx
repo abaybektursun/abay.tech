@@ -1,5 +1,6 @@
 'use client'
 
+import { EditorialArticle, EditorialHeader } from "@/components/editorial";
 import Section from "./components/Section";
 import StatsCard from "./components/StatsCard";
 import ChartFigure from "./components/ChartFigure";
@@ -50,45 +51,39 @@ import taxonomyScatter from "./data/taxonomy_scatter.json";
 
 export default function MetaPage() {
   return (
-    <div className="max-w-4xl mx-auto px-5 pt-6 pb-20 text-zinc-800">
-
+    <EditorialArticle
+      showComments
+      citation={{
+        slug: "pgolf-meta",
+        title: "Mining 975 Expensive Training Runs",
+        date: "2026-03-29",
+        bibtexKey: "bektursun2026pgolfmeta",
+      }}
+    >
       {/* ─── Series Banner ─── */}
       <SeriesBanner current={1} />
 
       {/* ─── Header ─── */}
-      <header className="mb-10">
-        <PostEyebrowWithProvenance ai="pgolf-meta">
-          <a href="https://github.com/openai/parameter-golf" target="_blank" rel="noopener noreferrer"
-            className="underline decoration-zinc-300 hover:text-zinc-700">
-            Parameter Golf
-          </a>
-          {" "}&middot; 8&times;H100 Track &middot; March 2026
-        </PostEyebrowWithProvenance>
-        <h1 className="text-[24px] md:text-[28px] font-semibold leading-snug tracking-tight text-zinc-900 mb-5">
-          Mining 975 Expensive Training Runs
-        </h1>
-        <p className="text-[15px] text-zinc-500 leading-relaxed">
-          A single 10-minute run on 8&times;H100 SXM GPUs costs roughly
-          $40. The Parameter Golf competition produced 975 of
-          them&mdash;all public: training logs, source code, checkpoints.
-          That&rsquo;s a dataset most of us could never afford to generate.
-        </p>
-        <p className="text-[15px] text-zinc-500 leading-relaxed mt-3">
-          Can you predict how a model will perform on 8&times;H100s
-          without actually running 8&times;H100s? From early checkpoints,
-          from the source code, from a quick run on a cheaper GPU. This
-          article opens up the dataset: what&rsquo;s in it, how much is
-          real, and why the answer might be yes.
-        </p>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
-          <StatsCard label="Submissions" value="409" />
-          <StatsCard label="Authors" value="218" />
-          <StatsCard label="Valid" value="264" />
-          <StatsCard label="Invalid" value="132" />
-        </div>
-      </header>
+      <EditorialHeader
+        eyebrow={
+          <PostEyebrowWithProvenance ai="pgolf-meta">
+            <a href="https://github.com/openai/parameter-golf" target="_blank" rel="noopener noreferrer"
+              className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950">
+              Parameter Golf
+            </a>
+            {" "}&middot; 8&times;H100 Track &middot; March 2026
+          </PostEyebrowWithProvenance>
+        }
+        title="Mining 975 Expensive Training Runs"
+        deck="A single 10-minute run on 8×H100 SXM GPUs costs roughly $40. The Parameter Golf competition produced 975 of them—all public: training logs, source code, checkpoints. Can you predict how a model will perform on 8×H100s without actually running 8×H100s?"
+      />
 
-      <hr className="border-zinc-100 mb-12" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-10">
+        <StatsCard label="Submissions" value="409" />
+        <StatsCard label="Authors" value="218" />
+        <StatsCard label="Valid" value="264" />
+        <StatsCard label="Invalid" value="132" />
+      </div>
 
       {/* ─── 1. The Dataset ─── */}
       <Section
@@ -395,20 +390,11 @@ export default function MetaPage() {
       </Section>
 
       {/* ─── Footer ─── */}
-      <footer className="pt-10 text-center text-xs text-zinc-400 border-t border-zinc-100">
+      <footer className="mt-10 pt-6 text-center text-[13px] text-[#676767] border-t border-black/[0.08]">
         <p>
           Data: 409 PRs from the 8&times;H100 SXM track, 975 training logs.
         </p>
-        <p className="mt-1">
-          Analysis by{" "}
-          <a
-            href="https://github.com/abaybektursun"
-            className="underline decoration-zinc-300 hover:text-zinc-700"
-          >
-            Abay Bektursun
-          </a>
-        </p>
       </footer>
-    </div>
+    </EditorialArticle>
   );
 }

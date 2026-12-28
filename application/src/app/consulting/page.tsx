@@ -3,8 +3,10 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Container from "@/components/container";
 import DiffuseImage from "@/components/DiffuseImage";
+import Live3DPlate from "@/components/live-3d/Live3DPlate";
 import AutoScrollReviews from "@/components/AutoScrollTestimonials";
 import { getAllPosts } from "@/lib/getPost";
+import { getLive3DPlateId } from "@/lib/live-3d-registry";
 import { reviews } from "@/data/testimonials";
 import { SITE } from "@/config/site";
 import type { StaticImageData } from "next/image";
@@ -105,6 +107,15 @@ export default async function ConsultingPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
             {allPosts.map((post, index) => {
               const meta = CASE_STUDY_META[post.slug];
+              const live3DPlateId = getLive3DPlateId(post.slug);
+              const image = {
+                src: meta?.plate || cardiovascularPlate,
+                alt: post.title,
+                priority: index === 0,
+                sizes: "(max-width: 768px) 100vw, 285px",
+                imgClassName:
+                  "object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]",
+              };
               return (
                 <Link
                   key={post.slug}
@@ -112,15 +123,11 @@ export default async function ConsultingPage() {
                   className="group flex flex-col h-full"
                 >
                   <div className="relative mb-4 bg-[#F7F7F5] rounded-xl ring-1 ring-black/[0.06] overflow-hidden aspect-[16/10]">
-                    <DiffuseImage
-                      src={meta?.plate || cardiovascularPlate}
-                      alt={post.title}
-                      fill
-                      priority={index === 0}
-                      loading="eager"
-                      sizes="(max-width: 768px) 100vw, 285px"
-                      imgClassName="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
-                    />
+                    {live3DPlateId ? (
+                      <Live3DPlate plateId={live3DPlateId} {...image} />
+                    ) : (
+                      <DiffuseImage {...image} fill loading="eager" />
+                    )}
                   </div>
                   <div className="flex flex-1 flex-col">
                     <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#666560]">

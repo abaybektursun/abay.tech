@@ -51,6 +51,14 @@ export function provenanceLabel(ai: AiProvenance): string {
 }
 
 export const AI_PROVENANCE: Record<string, AiProvenance> = {
+  'post-training-inkling-2-mini': {
+    execution: 'orchestrated',
+    prose: 'coauthored',
+    summary:
+      'My multi-agent harness ran the Inkling-2-Mini RLVR sprint, Lean 4.36 proofs, and Triton kernel benchmarks; I co-edited the essay from my notes and writeup to keep it free of AI slop.',
+    humanRole:
+      'Directed the entire competition strategy, agent harness, math formalization, hardware pivots, and final editorial voice.',
+  },
   'steering-along-a-curve': {
     execution: 'conducted',
     prose: 'coauthored',

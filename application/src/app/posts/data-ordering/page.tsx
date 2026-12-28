@@ -1,7 +1,13 @@
 'use client'
 
 import React from 'react'
-import Comments from '@/components/comments'
+import {
+  EditorialArticle,
+  EditorialCallout,
+  EditorialFigure,
+  EditorialHeader,
+  EditorialSection,
+} from '@/components/editorial'
 import { PostEyebrowWithProvenance } from '@/components/ui/ai-provenance'
 import { Group } from '@visx/group'
 import { scaleBand, scaleLinear, scaleLog } from '@visx/scale'
@@ -346,174 +352,172 @@ function ResultsChart() {
 
 export default function DataOrderingPage() {
   return (
-    <div className="max-w-[600px] mx-auto px-5 pt-6 pb-16 text-zinc-800">
-
-      <header className="mb-8">
-        <PostEyebrowWithProvenance ai="data-ordering" className="mb-3">
-          Negative Result &middot; March 2026
-        </PostEyebrowWithProvenance>
-        <h1 className="text-[24px] md:text-[28px] font-semibold leading-snug tracking-tight text-zinc-900 mb-4">
-          Does Training Data Selection Help for LM Pre-training?
-        </h1>
-        <p className="text-[15px] text-zinc-500 leading-relaxed">
-          <a href="https://github.com/openai/parameter-golf" className="underline decoration-slate-300 hover:text-zinc-700">Parameter Golf</a> is
-          a competition to train the best small language model in 10 minutes on{' '}
-          <a href="https://huggingface.co/datasets/HuggingFaceFW/fineweb" className="underline decoration-slate-300 hover:text-zinc-700">FineWeb</a> (8B
-          tokens, 80 shards). The model never sees all of it before the clock
-          runs out. Can we pick a better subset of what it trains on?
-        </p>
-      </header>
-
-      <hr className="border-zinc-100 mb-10" />
+    <EditorialArticle
+      showComments
+      citation={{
+        slug: 'data-ordering',
+        title: 'Does Training Data Selection Help for LM Pre-training?',
+        date: '2026-03-22',
+        bibtexKey: 'bektursun2026dataordering',
+      }}
+    >
+      <EditorialHeader
+        eyebrow={
+          <PostEyebrowWithProvenance ai="data-ordering">
+            Negative Result &middot; March 2026
+          </PostEyebrowWithProvenance>
+        }
+        title="Does Training Data Selection Help for LM Pre-training?"
+        deck={
+          <>
+            <a
+              href="https://github.com/openai/parameter-golf"
+              className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950"
+            >
+              Parameter Golf
+            </a>{' '}
+            is a competition to train the best small language model in 10 minutes on{' '}
+            <a
+              href="https://huggingface.co/datasets/HuggingFaceFW/fineweb"
+              className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950"
+            >
+              FineWeb
+            </a>{' '}
+            (8B tokens, 80 shards). The model never sees all of it before the clock
+            runs out. Can we pick a better subset of what it trains on?
+          </>
+        }
+      />
 
       {/* Act 1: Shards are identical */}
-      <section className="mb-14">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-3">
-          The data comes in 80 shards. They all look the same.
-        </h2>
-        <p className="text-sm leading-relaxed text-zinc-600 mb-4">
+      <EditorialSection
+        id="shards"
+        title="The data comes in 80 shards. They all look the same."
+      >
+        <p className="mb-[1.45rem]">
           The first question: are some shards more &ldquo;val-like&rdquo; than others?
           To find out, I trained a simple bigram language model on the validation set &mdash;
           it learns which pairs of tokens are common in val &mdash; then measured how well
           it predicts each training shard. A shard with low cross-entropy has token patterns
           that closely match val.
         </p>
-        <figure className="my-6">
+        <EditorialFigure
+          caption={
+            <>
+              Each dot is one shard scored by a val-trained bigram model.
+              The total range &mdash; <span className="font-mono font-semibold text-neutral-900">0.018 bits</span> &mdash; is
+              negligible. All shards look the same.
+            </>
+          }
+        >
           <ShardFlatlineChart />
-          <figcaption className="text-xs text-zinc-400 mt-2 leading-relaxed">
-            Each dot is one shard scored by a val-trained bigram model.
-            The total range &mdash; <span className="font-mono font-semibold">0.018 bits</span> &mdash; is
-            negligible. All shards look the same.
-          </figcaption>
-        </figure>
-        <p className="text-sm leading-relaxed text-zinc-600">
+        </EditorialFigure>
+        <p>
           Picking &ldquo;better&rdquo; shards at this level is like choosing English
           books by letter frequency. They&apos;re all English.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* Act 2: Zoom into chunks */}
-      <section className="mb-14">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-3">
-          But zoom in, and the variation explodes.
-        </h2>
-        <p className="text-sm leading-relaxed text-zinc-600 mb-4">
+      <EditorialSection
+        id="chunks"
+        title="But zoom in, and the variation explodes."
+      >
+        <p className="mb-[1.45rem]">
           Instead of whole shards, I scored every 32K-token chunk &mdash; 244,080 in total.
-          The within-shard variance is <strong className="text-zinc-900">535&times;</strong> larger
+          The within-shard variance is <strong className="text-neutral-950">535&times;</strong> larger
           than between-shard variance:
         </p>
 
         <VarianceChart />
 
-        <p className="text-sm leading-relaxed text-zinc-600 mb-4">
+        <p className="mb-[1.45rem]">
           Cross-entropies range from 4.2 to 9.6 bits. The averaging over 100M
           tokens was hiding everything. So I selected the lowest-CE chunks &mdash;
           those most similar to val &mdash; and trained on those instead:
         </p>
-        <figure className="my-6">
+        <EditorialFigure caption="Distribution of chunk cross-entropies. Dark bars = selected (lowest-CE chunks). Light bars = discarded. Selection keeps the easy center and throws away the diverse right tail.">
           <ChunkDistributionChart />
-          <figcaption className="text-xs text-zinc-400 mt-2 leading-relaxed">
-            Distribution of chunk cross-entropies.
-            Dark bars = selected (lowest-CE chunks). Light bars = discarded.
-            Selection keeps the easy center and throws away the diverse right tail.
-          </figcaption>
-        </figure>
-      </section>
+        </EditorialFigure>
+      </EditorialSection>
 
       {/* Act 3: Result */}
-      <section className="mb-14">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-3">
-          It made things worse.
-        </h2>
-        <p className="text-sm leading-relaxed text-zinc-600 mb-4">
+      <EditorialSection id="result" title="It made things worse.">
+        <p className="mb-[1.45rem]">
           Two scorers &mdash; a bigram model and a 17M-parameter transformer &mdash;
           both selected &ldquo;val-like&rdquo; chunks. Both hurt performance.
         </p>
-        <figure className="my-6">
-          <figcaption className="text-xs font-medium text-zinc-700 mb-2">
-            val_bpb after training &mdash; lower is better
-          </figcaption>
+        <EditorialFigure caption="Bars show increase in val_bpb over baseline (lower is better). Both selection methods made it worse.">
           <ResultsChart />
-          <figcaption className="text-xs text-zinc-400 mt-2">
-            Bars show increase in val_bpb over baseline. Both selection methods made it worse.
-          </figcaption>
-        </figure>
-        <p className="text-sm leading-relaxed text-zinc-600">
+        </EditorialFigure>
+        <p>
           The selected data fit faster (lower training loss) but generalized worse.
           The lowest-CE chunks are generically <em>easy</em> text &mdash; common
           patterns, simple syntax. The hard, diverse examples in the discarded tail
           are exactly what the model needs to learn the full distribution.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* Act 4: Curriculum learning */}
-      <section className="mb-14">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-3">
-          What about curriculum learning?
-        </h2>
-        <p className="text-sm leading-relaxed text-zinc-600 mb-3">
-          The experiments above select data most similar to val. But what if
-          instead of matching the validation distribution, we select by
-          <em> difficulty</em>? Train a small model briefly, measure its perplexity
-          on each piece of training data, then reorder so the highest-perplexity
-          data &mdash; what the model finds hardest &mdash; comes first. The idea:
-          spend limited training time on what the model has the most to learn from.
-        </p>
-        <p className="text-sm leading-relaxed text-zinc-600 mb-3">
-          On 8&times;H100 (3 seeds), I ranked the training data by perplexity
-          under a partially-trained model, reordered hardest-first, and tested
-          against our{' '}
-          <a href="https://github.com/openai/parameter-golf/pull/549" className="underline decoration-zinc-300" target="_blank" rel="noopener noreferrer">merged
-          #1 submission</a>.
-        </p>
+      <EditorialSection id="curriculum" title="What about curriculum learning?">
+        <div className="space-y-[1.45rem]">
+          <p>
+            The experiments above select data most similar to val. But what if
+            instead of matching the validation distribution, we select by
+            <em> difficulty</em>? Train a small model briefly, measure its perplexity
+            on each piece of training data, then reorder so the highest-perplexity
+            data &mdash; what the model finds hardest &mdash; comes first. The idea:
+            spend limited training time on what the model has the most to learn from.
+          </p>
+          <p>
+            On 8&times;H100 (3 seeds), I ranked the training data by perplexity
+            under a partially-trained model, reordered hardest-first, and tested
+            against our{' '}
+            <a href="https://github.com/openai/parameter-golf/pull/549" className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950" target="_blank" rel="noopener noreferrer">merged
+            #1 submission</a>.
+          </p>
+        </div>
         <CurriculumChart />
 
-        <p className="text-sm leading-relaxed text-zinc-600">
+        <p>
           The per-seed deltas range from &minus;0.0019 to +0.0009 &mdash; the 95%
           confidence interval spans zero. That&apos;s noise.
           Different selection criterion, same result: whether you pick data
           that matches val or data the model finds hardest, it doesn&apos;t matter.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* Act 5: Others on this dataset */}
-      <section className="mb-12">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-3">
-          Others found the same on this dataset.
-        </h2>
-        <p className="text-sm leading-relaxed text-zinc-600">
-          <a href="https://github.com/openai/parameter-golf/pull/737" className="underline decoration-zinc-300" target="_blank" rel="noopener noreferrer">PR #737</a> (entropy
+      <EditorialSection id="others" title="Others found the same on this dataset.">
+        <p>
+          <a href="https://github.com/openai/parameter-golf/pull/737" className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950" target="_blank" rel="noopener noreferrer">PR #737</a> (entropy
           curriculum): +0.021 worse.{' '}
-          <a href="https://github.com/openai/parameter-golf/pull/623" className="underline decoration-zinc-300" target="_blank" rel="noopener noreferrer">PR #623</a>: &ldquo;neutral
+          <a href="https://github.com/openai/parameter-golf/pull/623" className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950" target="_blank" rel="noopener noreferrer">PR #623</a>: &ldquo;neutral
           or negative.&rdquo;{' '}
-          <a href="https://arxiv.org/abs/2409.05816" className="underline decoration-zinc-300" target="_blank" rel="noopener noreferrer">Sachdeva
+          <a href="https://arxiv.org/abs/2409.05816" className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950" target="_blank" rel="noopener noreferrer">Sachdeva
           et al.</a> (ICLR 2025) showed perplexity-based selection gives{' '}
-          <strong>no benefit on already-filtered data</strong> &mdash;
+          <strong className="text-neutral-950">no benefit on already-filtered data</strong> &mdash;
           which is exactly what FineWeb is.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* Takeaway */}
-      <div className="my-10 border-l-[3px] border-zinc-900 pl-5">
-        <p className="text-[15px] leading-relaxed text-zinc-800">
-          On FineWeb &mdash; a large, already-filtered web corpus &mdash; the model
-          needs the weird stuff: the hard examples, the outliers, the text that looks
-          nothing like the test set. For this kind of data, diversity beats selection.
-          Whether the same holds on noisier, unfiltered corpora is a different question.
-        </p>
-      </div>
+      <EditorialCallout>
+        On FineWeb &mdash; a large, already-filtered web corpus &mdash; the model
+        needs the weird stuff: the hard examples, the outliers, the text that looks
+        nothing like the test set. For this kind of data, diversity beats selection.
+        Whether the same holds on noisier, unfiltered corpora is a different question.
+      </EditorialCallout>
 
-      <footer className="border-t border-zinc-100 pt-6 text-xs text-zinc-400">
+      <footer className="mt-10 pt-6 border-t border-black/[0.08] text-[13.5px] text-[#676767]">
         <p>
           5 experiments, 8 scoring methods, 1&times;H100 + 8&times;H100.
           Baseline:{' '}
           <a href="https://github.com/openai/parameter-golf/pull/549"
-          className="underline decoration-slate-300" target="_blank" rel="noopener noreferrer">PR #549</a> (val_bpb 1.1194).
-          Code: <code className="font-mono text-zinc-500">experiments/data_order/</code>
+          className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950" target="_blank" rel="noopener noreferrer">PR #549</a> (val_bpb 1.1194).
+          Code: <code className="font-mono text-[12.5px] text-neutral-900">experiments/data_order/</code>
         </p>
       </footer>
-
-      <Comments />
-    </div>
+    </EditorialArticle>
   )
 }

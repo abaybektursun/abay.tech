@@ -35,8 +35,14 @@ Two clean, timeless voices on pure white:
   - `/apps` — `AppsShowcaseGrid` magnetic 3D showcase cards with live scaled `ClawddyAscii`.
 - **Canonical modules:**
   - Site config: `application/src/config/site.ts` (`SITE`).
-  - Editorial primitives: `application/src/components/editorial/index.tsx`.
+  - Editorial primitives: `application/src/components/editorial/index.tsx` (`EditorialArticle`, `EditorialHeader`, `EditorialSection`, `EditorialSubheading`, `EditorialFigure`, `EditorialCitation`).
+  - Shared KaTeX math & token chips: `application/src/components/Math.tsx` (`M`, `RichText`).
   - Global CSS: `application/src/styles/globals.css` (imported once in `src/app/layout.tsx`).
+- **Unified Article Composition (modeled on `thinkingmachines.ai/blog/`):**
+  - Centered `660px` prose column (`max-w-[702px]` with `1.3rem` horizontal padding), centered header (`max-w-[710px]`, `text-balance`).
+  - Vertical rhythm: `17px / 1.64` body (`#282828`), `1.45rem` paragraph spacing, `3.1rem / 1.2rem` H2 margins, `2.4rem / 0.95rem` H3 margins, `1.8rem` figure spacing (optional `bleed` for interactive visualizations).
+  - Clean `#F3F3F2` Citation + BibTeX `<pre>` boxes with hover copy buttons at the end of every article (`EditorialCitation`).
+  - Zero numbered `01 / EYEBROW` uppercase headers, zero decorative chrome.
 
 ## 5. Primary Organic Image Diffusion Loader (`application/src/components/DiffuseImage.tsx`)
 

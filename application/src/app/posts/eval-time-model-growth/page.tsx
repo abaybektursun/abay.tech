@@ -1,7 +1,12 @@
 'use client'
 
 import React from 'react'
-import Comments from '@/components/comments'
+import {
+  EditorialArticle,
+  EditorialHeader,
+  EditorialSection,
+  EditorialSubheading,
+} from '@/components/editorial'
 import { PostEyebrowWithProvenance } from '@/components/ui/ai-provenance'
 import { Group } from '@visx/group'
 import { scaleBand, scaleLinear, scaleLog } from '@visx/scale'
@@ -476,35 +481,39 @@ function AlphaSweepChart() {
 
 export default function EvalTimeModelGrowthPage() {
   return (
-    <div className="max-w-[600px] mx-auto px-5 pt-6 pb-20 text-zinc-800">
-
+    <EditorialArticle
+      showComments
+      citation={{
+        slug: 'eval-time-model-growth',
+        title: 'How to Clean Up All the Parameter Golf Submissions',
+        date: '2026-03-28',
+        bibtexKey: 'bektursun2026evaltime',
+      }}
+    >
       {/* ─── Header ─── */}
-      <header className="mb-10">
-        <PostEyebrowWithProvenance ai="eval-time-model-growth">
-          Study &middot; March 2026
-        </PostEyebrowWithProvenance>
-        <h1 className="text-[24px] md:text-[28px] font-semibold leading-snug tracking-tight text-zinc-900 mb-5">
-          How to Clean Up All the Parameter Golf Submissions
-        </h1>
-        <p className="text-[15px] text-zinc-500 leading-relaxed">
-          <a href="https://github.com/openai/parameter-golf"
-            className="underline decoration-zinc-300 hover:text-zinc-700">Parameter Golf</a> is
-          one of the most fun open problems in ML right now &mdash; compress
-          language into 16&thinsp;MB. Recently, n-gram caching pushed reported
-          scores below 0.5 BPB. We dug into the numbers and found something
-          interesting: the probability distribution sums to ~277, not 1. A
-          one-line check in the eval script would catch it. This study presents
-          the math, the experimental evidence, and proposed fixes.
-        </p>
-      </header>
-
-      <hr className="border-zinc-100 mb-12" />
+      <EditorialHeader
+        eyebrow={
+          <PostEyebrowWithProvenance ai="eval-time-model-growth">
+            Study &middot; March 2026
+          </PostEyebrowWithProvenance>
+        }
+        title="How to Clean Up All the Parameter Golf Submissions"
+        deck={
+          <>
+            <a href="https://github.com/openai/parameter-golf"
+              className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950">Parameter Golf</a> is
+            one of the most fun open problems in ML right now &mdash; compress
+            language into 16&thinsp;MB. Recently, n-gram caching pushed reported
+            scores below 0.5 BPB. We dug into the numbers and found something
+            interesting: the probability distribution sums to ~277, not 1. A
+            one-line check in the eval script would catch it. This study presents
+            the math, the experimental evidence, and proposed fixes.
+          </>
+        }
+      />
 
       {/* ─── 1. The scores are invalid ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          The distribution doesn&apos;t sum to 1.
-        </h2>
+      <EditorialSection id="invalid-distribution" title="The distribution doesn't sum to 1.">
         <p className="text-xs text-zinc-400 mb-4">
           Credit to{' '}
           <a href="https://github.com/openai/parameter-golf/issues/677#issuecomment-4139902162"
@@ -621,13 +630,10 @@ export default function EvalTimeModelGrowthPage() {
           eval harness catches this instantly. Cost: one <code>torch.sum</code> per
           position, 1&ndash;2 seconds for 62M tokens.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* ─── 2. How the cache works ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          How the n-gram cache works.
-        </h2>
+      <EditorialSection id="how-cache-works" title="How the n-gram cache works.">
         <p className="text-sm leading-relaxed text-zinc-600 mb-4">
           After each token is scored by the base LM, the token and its
           preceding context are inserted into hash tables. When a future
@@ -653,13 +659,10 @@ export default function EvalTimeModelGrowthPage() {
             is <span className="font-mono font-semibold text-zinc-700">272&thinsp;MB</span>.
           </figcaption>
         </figure>
-      </section>
+      </EditorialSection>
 
       {/* ─── 3. Anatomy of the artifact ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          Anatomy of the artifact.
-        </h2>
+      <EditorialSection id="anatomy" title="Anatomy of the artifact.">
         <p className="text-sm leading-relaxed text-zinc-600 mb-6">
           The following experiments characterize how the measurement artifact
           behaves across configurations. The reported BPB numbers are from an
@@ -746,13 +749,10 @@ export default function EvalTimeModelGrowthPage() {
             &alpha;=0.80 (939&thinsp;s) exceeds the budget.
           </figcaption>
         </figure>
-      </section>
+      </EditorialSection>
 
       {/* ─── 4. A separate question ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          A separate question: what should the competition measure?
-        </h2>
+      <EditorialSection id="what-to-measure" title="A separate question: what should the competition measure?">
         <p className="text-sm leading-relaxed text-zinc-600 mb-4">
           The distribution issue above is a measurement bug. What follows
           is a different kind of question: even with valid scores, should the
@@ -805,13 +805,10 @@ export default function EvalTimeModelGrowthPage() {
             Dashed line marks the 16&thinsp;MB artifact limit.
           </figcaption>
         </figure>
-      </section>
+      </EditorialSection>
 
       {/* ─── Proposals ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-6">
-          Proposed fixes.
-        </h2>
+      <EditorialSection id="proposals" title="Proposed fixes.">
 
         <div className="space-y-6">
           <div>
@@ -900,25 +897,15 @@ nll = -torch.log(probs[correct_token])`}
             </p>
           </div>
         </div>
-      </section>
+      </EditorialSection>
 
       {/* ═══════ Full results (appendix) ═══════ */}
-      <hr className="border-zinc-200 mb-12 mt-4" />
-      <p className="text-xs tracking-widest uppercase text-zinc-400 mb-10">
-        Full Results
-      </p>
-
-      <p className="text-sm leading-relaxed text-zinc-600 mb-6">
-        All BPB numbers below are from an invalid distribution. They measure
-        how much <code>P(cache_bin)</code> inflates the correct token&apos;s
-        probability, not how well the model compresses language.
-      </p>
-
-      {/* ─── Single-GPU results ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          Single-GPU configurations.
-        </h2>
+      <EditorialSection id="single-gpu" title="Full Results: Single-GPU configurations.">
+        <p className="mb-[1.45rem]">
+          All BPB numbers below are from an invalid distribution. They measure
+          how much <code>P(cache_bin)</code> inflates the correct token&apos;s
+          probability, not how well the model compresses language.
+        </p>
         <p className="text-sm leading-relaxed text-zinc-600 mb-6">
           Base model: <a href="https://github.com/openai/parameter-golf/pull/728"
             className="underline decoration-zinc-300" target="_blank" rel="noopener noreferrer">
@@ -932,13 +919,10 @@ nll = -torch.log(probs[correct_token])`}
             invalid distribution.
           </figcaption>
         </figure>
-      </section>
+      </EditorialSection>
 
       {/* ─── Other findings ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-6">
-          Other observations.
-        </h2>
+      <EditorialSection id="other-observations" title="Other observations.">
 
         {[
           {
@@ -964,37 +948,35 @@ nll = -torch.log(probs[correct_token])`}
             </div>
           </div>
         ))}
-      </section>
+      </EditorialSection>
 
       {/* ─── Footer ─── */}
-      <footer className="border-t border-zinc-100 pt-8 text-xs text-zinc-400 space-y-2">
+      <footer className="mt-10 pt-6 border-t border-black/[0.08] text-[13.5px] text-[#676767] space-y-2">
         <p>
           Base model:{' '}
           <a href="https://github.com/openai/parameter-golf/pull/728"
-            className="underline decoration-zinc-300" target="_blank" rel="noopener noreferrer">
+            className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950" target="_blank" rel="noopener noreferrer">
             PR #728
           </a>{' '}
           (val_bpb 1.1142). N-gram cache concept:{' '}
           <a href="https://github.com/openai/parameter-golf/pull/727"
-            className="underline decoration-zinc-300" target="_blank" rel="noopener noreferrer">
+            className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950" target="_blank" rel="noopener noreferrer">
             PR #727
           </a>,{' '}
           <a href="https://github.com/openai/parameter-golf/pull/779"
-            className="underline decoration-zinc-300" target="_blank" rel="noopener noreferrer">
+            className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950" target="_blank" rel="noopener noreferrer">
             #779
           </a>,{' '}
           <a href="https://github.com/openai/parameter-golf/pull/788"
-            className="underline decoration-zinc-300" target="_blank" rel="noopener noreferrer">
+            className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950" target="_blank" rel="noopener noreferrer">
             #788
           </a>.
         </p>
         <p>
           Code:{' '}
-          <code className="font-mono text-zinc-500">experiments/eval_time_mixing/</code>
+          <code className="font-mono text-[12.5px] text-neutral-900">experiments/eval_time_mixing/</code>
         </p>
       </footer>
-
-      <Comments />
-    </div>
+    </EditorialArticle>
   )
 }

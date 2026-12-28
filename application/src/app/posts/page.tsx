@@ -8,9 +8,11 @@ import PostCard from '@/components/PostCard';
 import SeriesStackCard from '@/components/SeriesStackCard';
 import { SITE } from '@/config/site';
 import steeringBanner from './steering-along-a-curve/opengraph-image.jpg';
+import inklingBanner from './post-training-inkling-2-mini/opengraph-image.jpg';
 
 const POST_BANNERS: Record<string, StaticImageData> = {
   'steering-along-a-curve': steeringBanner,
+  'post-training-inkling-2-mini': inklingBanner,
 };
 
 export const metadata: Metadata = {

@@ -1,5 +1,6 @@
 'use client'
 
+import { EditorialArticle, EditorialHeader } from "@/components/editorial";
 import Section from "./components/Section";
 import StatsCard from "./components/StatsCard";
 import LogitLensChart from "./components/LogitLensChart";
@@ -32,42 +33,48 @@ export default function ModelAnalysisPage() {
   ).toFixed(0);
 
   return (
-    <div className="max-w-4xl mx-auto px-5 pt-6 pb-20 text-zinc-800">
-
+    <EditorialArticle
+      showComments
+      citation={{
+        slug: "pr-1019-model-autopsy",
+        title: "Autopsy of a SOTA Parameter-Golf GPT",
+        date: "2026-03-30",
+        bibtexKey: "bektursun2026pr1019",
+      }}
+    >
       {/* ─── Header ─── */}
-      <header className="mb-10">
-        <PostEyebrowWithProvenance ai="pr-1019-model-autopsy">
-          <a href="https://github.com/openai/parameter-golf/pull/1019" target="_blank" rel="noopener noreferrer"
-            className="underline decoration-zinc-300 hover:text-zinc-700">
-            PR #1019
-          </a>
-          {" "}&middot; March 2026
-        </PostEyebrowWithProvenance>
-        <h1 className="text-[24px] md:text-[28px] font-semibold leading-snug tracking-tight text-zinc-900 mb-5">
-          Autopsy of a SOTA Parameter-Golf GPT
-        </h1>
-        <p className="text-[15px] text-zinc-500 leading-relaxed">
-          Q matrices have condition numbers up to 54,000×. They&apos;re not the
-          fragile ones. I trained a 27M-parameter GPT to 1.134 BPB on FineWeb
-          and dissected it. MLP is 4× more sensitive to quantization than all
-          attention combined. L7 contributes −4.35 bits/token of readability.
-          Calibration is near-perfect at 0.24% ECE — don&apos;t bother tuning
-          it. As of March 30, 2026 — merged as #1 on the{" "}
-          <a href="https://github.com/openai/parameter-golf" target="_blank" rel="noopener noreferrer"
-            className="underline decoration-zinc-300 hover:text-zinc-700">
-            leaderboard
-          </a>.
-        </p>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-8">
-          <StatsCard label="Final BPB" value="1.134" />
-          <StatsCard label="Parameters" value="27.1" unit="M" />
-          <StatsCard label="Steps" value="7,000" />
-          <StatsCard label="Wall Time" value={wallMinutes} unit="min" />
-          <StatsCard label="Hardware" value="2×H100" unit="SXM" />
-        </div>
-      </header>
+      <EditorialHeader
+        eyebrow={
+          <PostEyebrowWithProvenance ai="pr-1019-model-autopsy">
+            <a href="https://github.com/openai/parameter-golf/pull/1019" target="_blank" rel="noopener noreferrer"
+              className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950">
+              PR #1019
+            </a>
+            {" "}&middot; March 2026
+          </PostEyebrowWithProvenance>
+        }
+        title="Autopsy of a SOTA Parameter-Golf GPT"
+        deck={
+          <>
+            Q matrices have condition numbers up to 54,000×. They&apos;re not the
+            fragile ones. I trained a 27M-parameter GPT to 1.134 BPB on FineWeb
+            and dissected it. MLP is 4× more sensitive to quantization than all
+            attention combined. As of March 30, 2026 — merged as #1 on the{" "}
+            <a href="https://github.com/openai/parameter-golf" target="_blank" rel="noopener noreferrer"
+              className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950">
+              leaderboard
+            </a>.
+          </>
+        }
+      />
 
-      <hr className="border-zinc-100 mb-12" />
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-10">
+        <StatsCard label="Final BPB" value="1.134" />
+        <StatsCard label="Parameters" value="27.1" unit="M" />
+        <StatsCard label="Steps" value="7,000" />
+        <StatsCard label="Wall Time" value={wallMinutes} unit="min" />
+        <StatsCard label="Hardware" value="2×H100" unit="SXM" />
+      </div>
 
       {/* MLP Needs More Bits */}
       <Section
@@ -368,7 +375,7 @@ export default function ModelAnalysisPage() {
       </section>
 
       {/* Footer */}
-      <footer className="pt-10 text-center text-xs text-zinc-400 border-t border-zinc-100">
+      <footer className="mt-10 pt-6 text-center text-[12.5px] text-[#676767] border-t border-black/[0.08]">
         <p className="font-mono">
           11L GPT, 512d, XSA-all, BigramHash 3072×112, Parallel Muon
         </p>
@@ -376,6 +383,6 @@ export default function ModelAnalysisPage() {
           Trained seed 314, 2×H100 SXM, 7000 steps · Post-EMA val BPB: 1.1338
         </p>
       </footer>
-    </div>
+    </EditorialArticle>
   );
 }

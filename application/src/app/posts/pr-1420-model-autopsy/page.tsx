@@ -1,5 +1,6 @@
 'use client'
 
+import { EditorialArticle, EditorialHeader } from "@/components/editorial";
 import Section from "../pr-1019-model-autopsy/components/Section";
 import StatsCard from "../pr-1019-model-autopsy/components/StatsCard";
 import InsightCallout from "../pr-1019-model-autopsy/components/InsightCallout";
@@ -16,38 +17,37 @@ import generationSamples from "./data/generation_samples.json";
 
 export default function PR1420AnalysisPage() {
   return (
-    <div className="max-w-4xl mx-auto px-5 pt-6 pb-20 text-zinc-800">
-
+    <EditorialArticle
+      showComments
+      citation={{
+        slug: "pr-1420-model-autopsy",
+        title: "Autopsy of a Triple-Loop U-Net GPT",
+        date: "2026-04-06",
+        bibtexKey: "bektursun2026pr1420",
+      }}
+    >
       {/* ─── Header ─── */}
-      <header className="mb-10">
-        <PostEyebrowWithProvenance ai="pr-1420-model-autopsy">
-          <a href="https://github.com/openai/parameter-golf/pull/1420" target="_blank" rel="noopener noreferrer"
-            className="underline decoration-zinc-300 hover:text-zinc-700">
-            PR #1420
-          </a>
-          {" "}&middot; April 2026
-        </PostEyebrowWithProvenance>
-        <h1 className="text-[24px] md:text-[28px] font-semibold leading-snug tracking-tight text-zinc-900 mb-5">
-          Autopsy of a Triple-Loop U-Net GPT
-        </h1>
-        <p className="text-[15px] text-zinc-500 leading-relaxed">
-          An 80x range in quantization sensitivity across 67 matrices. Loop layers
-          amplify rounding error 2.2x. The third loop pass is clearly worth it
-          (contraction ratio 0.634), but a fourth would add only 25% new
-          information. All 8 U-Net skip connections are load-bearing &mdash; the
-          first encoder loop pass is the most important information source for the
-          decoder, with 3&ndash;8x higher skip weight norms than late-layer connections.
-        </p>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-8">
-          <StatsCard label="Baseline BPB" value="5.520" />
-          <StatsCard label="Matrices" value="67" />
-          <StatsCard label="Loop Layers" value="4, 5" />
-          <StatsCard label="Loop Passes" value="3" unit="(triple)" />
-          <StatsCard label="Skip Connections" value="8" unit="U-Net" />
-        </div>
-      </header>
+      <EditorialHeader
+        eyebrow={
+          <PostEyebrowWithProvenance ai="pr-1420-model-autopsy">
+            <a href="https://github.com/openai/parameter-golf/pull/1420" target="_blank" rel="noopener noreferrer"
+              className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950">
+              PR #1420
+            </a>
+            {" "}&middot; April 2026
+          </PostEyebrowWithProvenance>
+        }
+        title="Autopsy of a Triple-Loop U-Net GPT"
+        deck="An 80x range in quantization sensitivity across 67 matrices. Loop layers amplify rounding error 2.2x. The third loop pass is clearly worth it (contraction ratio 0.634), and all 8 U-Net skip connections are load-bearing."
+      />
 
-      <hr className="border-zinc-100 mb-12" />
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-10">
+        <StatsCard label="Baseline BPB" value="5.520" />
+        <StatsCard label="Matrices" value="67" />
+        <StatsCard label="Loop Layers" value="4, 5" />
+        <StatsCard label="Loop Passes" value="3" unit="(triple)" />
+        <StatsCard label="Skip Connections" value="8" unit="U-Net" />
+      </div>
 
       {/* ─── Experiment 1: Rate-Distortion ─── */}
       <Section
@@ -215,7 +215,7 @@ export default function PR1420AnalysisPage() {
       </section>
 
       {/* ─── Footer ─── */}
-      <footer className="pt-10 text-center text-xs text-zinc-400 border-t border-zinc-100">
+      <footer className="mt-10 pt-6 text-center text-[12.5px] text-[#676767] border-t border-black/[0.08]">
         <p className="font-mono">
           11L GPT, 512d, Triple Loop (4,5), Parallel Residual (7+), U-Net 8-skip, Fused Kernels
         </p>
@@ -223,6 +223,6 @@ export default function PR1420AnalysisPage() {
           GPTQ int6, Brotli, seed 1234 &middot; Baseline BPB: 5.5203
         </p>
       </footer>
-    </div>
+    </EditorialArticle>
   );
 }

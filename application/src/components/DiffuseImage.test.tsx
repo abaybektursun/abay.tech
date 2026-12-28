@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, waitFor, act } from '@testing-library/react';
 import DiffuseImage, {
   buildLowResPreviewUrl,
+  buildProgressiveStages,
   isOptimizableLocalSrc,
 } from './DiffuseImage';
 
@@ -34,36 +35,92 @@ describe('DiffuseImage', () => {
     expect(buildLowResPreviewUrl(staticImg)).toBe('data:image/jpeg;base64,/9j/4AAQ');
   });
 
+  it('builds a multi-resolution pyramid of real /_next/image rungs and skips non-data blurDataURL', () => {
+    const fullStages = buildProgressiveStages('/images/DSC07673.jpg', { sizes: '100vw' });
+    expect(fullStages.map((s) => s.key)).toEqual(['w48', 'w128', 'w384']);
+    expect(fullStages[0].src).toBe('/_next/image?url=%2Fimages%2FDSC07673.jpg&w=48&q=25');
+    expect(fullStages[1].src).toBe('/_next/image?url=%2Fimages%2FDSC07673.jpg&w=128&q=45');
+    expect(fullStages[2].src).toBe('/_next/image?url=%2Fimages%2FDSC07673.jpg&w=384&q=60');
+
+    // Dev-mode non-data blurDataURL should NOT be treated as inline
+    const devStatic = {
+      src: '/_next/static/media/portrait.jpg',
+      width: 1200,
+      height: 800,
+      blurDataURL: '/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fportrait.jpg&w=8&q=70',
+    };
+    expect(buildProgressiveStages(devStatic, { sizes: '100vw' }).map((s) => s.key)).toEqual([
+      'w48',
+      'w128',
+      'w384',
+    ]);
+
+    // Small 160px icon (320px at 2x) prunes w384
+    const smallStages = buildProgressiveStages('/images/icon.png', { sizes: '160px' });
+    expect(smallStages.map((s) => s.key)).toEqual(['w48', 'w128']);
+  });
+
   it('skips /_next/image optimizer for external URLs and SVGs', () => {
     expect(isOptimizableLocalSrc('https://example.com/photo.jpg')).toBe(false);
     expect(isOptimizableLocalSrc('/icon.svg')).toBe(false);
     expect(buildLowResPreviewUrl('https://example.com/photo.jpg')).toBeNull();
+    expect(buildProgressiveStages('https://example.com/photo.jpg')).toEqual([]);
   });
 
-  it('starts in loading state with Stage 1 preview, diffuses on real load+decode, then settles', async () => {
+  it('fetches all resolutions concurrently with zero delay on full-res, interpolates monotonically, then settles', async () => {
     const { container } = render(
       <DiffuseImage
         src="/images/DSC07673.jpg"
         alt="Abay portrait"
         fill
-        sizes="400px"
+        sizes="800px"
         durationMs={20}
       />
     );
 
     const root = container.firstElementChild as HTMLElement;
     expect(root.dataset.diffuseStatus).toBe('loading');
+    expect(root.dataset.diffuseStage).toBe('-1');
 
+    // All rungs + full-res are mounted immediately at t=0 (zero artificial delay)
     const imgs = container.querySelectorAll('img');
-    expect(imgs.length).toBe(2); // Stage 1 preview + Stage 2 high-res
+    expect(imgs.length).toBe(4);
     expect(imgs[0].getAttribute('src')).toBe(
       '/_next/image?url=%2Fimages%2FDSC07673.jpg&w=48&q=25'
     );
+    expect(imgs[1].getAttribute('src')).toBe(
+      '/_next/image?url=%2Fimages%2FDSC07673.jpg&w=128&q=45'
+    );
+    expect(imgs[2].getAttribute('src')).toBe(
+      '/_next/image?url=%2Fimages%2FDSC07673.jpg&w=384&q=60'
+    );
 
-    const highResImg = imgs[1] as HTMLImageElement;
+    // Stage 0 (w48) arrives
+    const stage0 = imgs[0] as HTMLImageElement;
+    Object.defineProperty(stage0, 'naturalWidth', { value: 48, configurable: true });
+    stage0.decode = vi.fn().mockResolvedValue(undefined);
+    await act(async () => {
+      fireEvent.load(stage0);
+    });
+    await waitFor(() => {
+      expect(root.dataset.diffuseStage).toBe('0');
+    });
+
+    // Stage 1 (w128) arrives
+    const stage1 = imgs[1] as HTMLImageElement;
+    Object.defineProperty(stage1, 'naturalWidth', { value: 128, configurable: true });
+    stage1.decode = vi.fn().mockResolvedValue(undefined);
+    await act(async () => {
+      fireEvent.load(stage1);
+    });
+    await waitFor(() => {
+      expect(root.dataset.diffuseStage).toBe('1');
+    });
+
+    // Full-res arrives (even before w384) -> immediately diffuses -> settles -> unmounts lower layers
+    const highResImg = imgs[3] as HTMLImageElement;
     Object.defineProperty(highResImg, 'naturalWidth', { value: 1200, configurable: true });
     highResImg.decode = vi.fn().mockResolvedValue(undefined);
-
     await act(async () => {
       fireEvent.load(highResImg);
     });
@@ -79,7 +136,6 @@ describe('DiffuseImage', () => {
       { timeout: 500 }
     );
 
-    // Stage 1 preview unmounts once settled (zero lingering GPU filter)
     expect(container.querySelectorAll('img').length).toBe(1);
   });
 });

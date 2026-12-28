@@ -1,5 +1,6 @@
 'use client'
 
+import { EditorialArticle, EditorialHeader } from "@/components/editorial";
 import Section from "../pr-1019-model-autopsy/components/Section";
 import StatsCard from "../pr-1019-model-autopsy/components/StatsCard";
 import LogitLensChart from "../pr-1019-model-autopsy/components/LogitLensChart";
@@ -27,41 +28,47 @@ import mixedQuant from "./data/mixed_quant.json";
 
 export default function PR1105AnalysisPage() {
   return (
-    <div className="max-w-4xl mx-auto px-5 pt-6 pb-20 text-zinc-800">
-
+    <EditorialArticle
+      showComments
+      citation={{
+        slug: "pr-1105-model-autopsy",
+        title: "Autopsy of a SOTA Parameter-Golf GPT, Round 2",
+        date: "2026-03-31",
+        bibtexKey: "bektursun2026pr1105",
+      }}
+    >
       {/* ─── Header ─── */}
-      <header className="mb-10">
-        <PostEyebrowWithProvenance ai="pr-1105-model-autopsy">
-          <a href="https://github.com/openai/parameter-golf/pull/1105" target="_blank" rel="noopener noreferrer"
-            className="underline decoration-zinc-300 hover:text-zinc-700">
-            PR #1105
-          </a>
-          {" "}&middot; March 2026
-        </PostEyebrowWithProvenance>
-        <h1 className="text-[24px] md:text-[28px] font-semibold leading-snug tracking-tight text-zinc-900 mb-5">
-          Autopsy of a SOTA Parameter-Golf GPT, Round 2
-        </h1>
-        <p className="text-[15px] text-zinc-500 leading-relaxed">
-          The{" "}
-          <a href="/posts/pr-1019-model-autopsy" className="underline decoration-zinc-300 hover:text-zinc-700">
-            PR #1019 autopsy
-          </a>
-          {" "}said MLP was 4× more sensitive to quantization than attention.
-          So we expanded MLP from 3× to 3.5× and switched to mixed int5/int6.
-          Result: 1.1086 BPB, −0.005 over the previous SOTA. The tradeoff:
-          calibration ECE jumped from 0.24% to 1.26% — mixed quantization
-          introduced systematic overconfidence across 99.6% of tokens.
-        </p>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-8">
-          <StatsCard label="Sliding BPB" value="1.1086" />
-          <StatsCard label="Parameters" value="29.95" unit="M" />
-          <StatsCard label="vs PR #1019" value="−0.005" unit="BPB" />
-          <StatsCard label="Artifact" value="14.52" unit="MB" />
-          <StatsCard label="Hardware" value="8×H100" unit="SXM" />
-        </div>
-      </header>
+      <EditorialHeader
+        eyebrow={
+          <PostEyebrowWithProvenance ai="pr-1105-model-autopsy">
+            <a href="https://github.com/openai/parameter-golf/pull/1105" target="_blank" rel="noopener noreferrer"
+              className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950">
+              PR #1105
+            </a>
+            {" "}&middot; March 2026
+          </PostEyebrowWithProvenance>
+        }
+        title="Autopsy of a SOTA Parameter-Golf GPT, Round 2"
+        deck={
+          <>
+            The{" "}
+            <a href="/posts/pr-1019-model-autopsy" className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950">
+              PR #1019 autopsy
+            </a>
+            {" "}said MLP was 4× more sensitive to quantization than attention.
+            So we expanded MLP from 3× to 3.5× and switched to mixed int5/int6.
+            Result: 1.1086 BPB, −0.005 over the previous SOTA.
+          </>
+        }
+      />
 
-      <hr className="border-zinc-100 mb-12" />
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-10">
+        <StatsCard label="Sliding BPB" value="1.1086" />
+        <StatsCard label="Parameters" value="29.95" unit="M" />
+        <StatsCard label="vs PR #1019" value="−0.005" unit="BPB" />
+        <StatsCard label="Artifact" value="14.52" unit="MB" />
+        <StatsCard label="Hardware" value="8×H100" unit="SXM" />
+      </div>
 
       {/* MLP Still Dominates Quant Sensitivity */}
       <Section
@@ -322,7 +329,7 @@ export default function PR1105AnalysisPage() {
       </section>
 
       {/* Footer */}
-      <footer className="pt-10 text-center text-xs text-zinc-400 border-t border-zinc-100">
+      <footer className="mt-10 pt-6 text-center text-[12.5px] text-[#676767] border-t border-black/[0.08]">
         <p className="font-mono">
           11L GPT, 512d, 8H/4KV GQA, XSA-all, BigramHash 3072×112, MLP 3.5×, LeakyReLU(0.5)²
         </p>
@@ -330,6 +337,6 @@ export default function PR1105AnalysisPage() {
           Mixed int5/int6 GPTQ, Brotli-11, Parallel Muon NS5, 8×H100 SXM, seed 314
         </p>
       </footer>
-    </div>
+    </EditorialArticle>
   );
 }

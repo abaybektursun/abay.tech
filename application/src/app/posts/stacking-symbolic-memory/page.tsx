@@ -1,9 +1,12 @@
 'use client'
 
 import React from 'react'
-import katex from 'katex'
-import 'katex/dist/katex.min.css'
-import Comments from '@/components/comments'
+import {
+  EditorialArticle,
+  EditorialHeader,
+  EditorialSection,
+} from '@/components/editorial'
+import { M } from '@/components/Math'
 import { PostEyebrowWithProvenance } from '@/components/ui/ai-provenance'
 import { Group } from '@visx/group'
 import { scaleBand, scaleLinear, scaleLog } from '@visx/scale'
@@ -11,24 +14,6 @@ import { Bar, Line, Circle, LinePath } from '@visx/shape'
 import { AxisBottom, AxisLeft } from '@visx/axis'
 import { GridRows, GridColumns } from '@visx/grid'
 import { ParentSize } from '@visx/responsive'
-
-// ─── Math render helper (KaTeX) ──────────────────────────────────────
-function M({ expr, block = false }: { expr: string; block?: boolean }) {
-  const html = katex.renderToString(expr, {
-    displayMode: block,
-    throwOnError: false,
-    output: 'html',
-  })
-  if (block) {
-    return (
-      <div
-        className="my-2 text-center"
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-    )
-  }
-  return <span dangerouslySetInnerHTML={{ __html: html }} />
-}
 
 // ─── Design tokens ───────────────────────────────────────────────────
 const CHART_FONT = 'Inter, system-ui, -apple-system, sans-serif'
@@ -747,37 +732,39 @@ function CaseStudyCard({
 
 export default function StackingSymbolicMemoryPage() {
   return (
-    <div className="max-w-[600px] mx-auto px-5 pt-6 pb-20 text-zinc-800">
-
+    <EditorialArticle
+      showComments
+      citation={{
+        slug: 'stacking-symbolic-memory',
+        title: 'Tap-In V7: Stacking Memory at Eval Time',
+        date: '2026-04-30',
+        bibtexKey: 'bektursun2026tapinv7',
+      }}
+    >
       {/* ─── Header ─── */}
-      <header className="mb-10">
-        <PostEyebrowWithProvenance ai="stacking-symbolic-memory">
-          Study &middot; April 2026
-        </PostEyebrowWithProvenance>
-        <h1 className="text-[24px] md:text-[28px] font-semibold leading-snug tracking-tight text-zinc-900 mb-5">
-          Tap-In V7: Stacking Memory at Eval Time
-        </h1>
-        <p className="text-[15px] text-zinc-500 leading-relaxed">
-          A 36M-parameter LM under <a href="https://github.com/openai/parameter-golf"
-            className="underline decoration-zinc-300 hover:text-zinc-700">Parameter Golf</a> rules
-          can&apos;t see past its 2,048-token attention window. <a href="https://github.com/openai/parameter-golf/pull/1518"
-            className="underline decoration-zinc-300 hover:text-zinc-700">Tap-In V6</a> reads
-          the lost prefix via contiguous n-gram matches. <strong>Tap-In V7 extends V6&apos;s recipe along two new axes</strong>
-          {' '}&mdash; multi-candidate vote distributions over gap-pattern skip-grams,
-          plus token-class hybrid keys. Together V7 lowers BPB by <M expr="\sim 0.001" />{' '}
-          pre-TTT, validated across two seeds within <M expr="5 \times 10^{-6}" />. The
-          load-bearing principle: <em>orthogonal</em> match criteria stack additively;
-          same-axis variants cannibalize.
-        </p>
-      </header>
-
-      <hr className="border-zinc-100 mb-12" />
+      <EditorialHeader
+        eyebrow={
+          <PostEyebrowWithProvenance ai="stacking-symbolic-memory">
+            Study &middot; April 2026
+          </PostEyebrowWithProvenance>
+        }
+        title="Tap-In V7: Stacking Memory at Eval Time"
+        deck={
+          <>
+            A 36M-parameter LM under <a href="https://github.com/openai/parameter-golf"
+              className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950">Parameter Golf</a> rules
+            can&apos;t see past its 2,048-token attention window. <a href="https://github.com/openai/parameter-golf/pull/1518"
+              className="underline decoration-black/25 underline-offset-4 hover:text-neutral-950">Tap-In V6</a> reads
+            the lost prefix via contiguous n-gram matches. <strong className="text-neutral-950">Tap-In V7 extends V6&apos;s recipe along two new axes</strong>
+            {' '}&mdash; multi-candidate vote distributions over gap-pattern skip-grams,
+            plus token-class hybrid keys. Together V7 lowers BPB by <M expr="\sim 0.001" />{' '}
+            pre-TTT, validated across two seeds within <M expr="5 \times 10^{-6}" />.
+          </>
+        }
+      />
 
       {/* ─── 1. The recipe ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          The recipe V6 set, V7 extends.
-        </h2>
+      <EditorialSection id="recipe" title="The recipe V6 set, V7 extends.">
         <p className="text-sm leading-relaxed text-zinc-600 mb-4">
           At each scored position <M expr="p" />, both versions build a small probability
           distribution <M expr="Q_{\text{rule}}(v)" /> from the lost prefix and convex-mix
@@ -804,13 +791,10 @@ export default function StackingSymbolicMemoryPage() {
           distribution. The first change unlocks compositional gain across gap variants;
           the second uses the entire vote shape instead of throwing it away.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* ─── 2. Mechanism on one position ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          The recipe on one real position.
-        </h2>
+      <EditorialSection id="mechanism" title="The recipe on one real position.">
         <p className="text-sm leading-relaxed text-zinc-600 mb-4">
           A position from FineWeb val. The document is some legal text about
           &ldquo;registry,&rdquo; with the phrase <code>registry.jockey</code> appearing
@@ -870,13 +854,10 @@ export default function StackingSymbolicMemoryPage() {
           push toward <code>ockey</code>. The cumulative shift is what shows in
           the case card above.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* ─── 3. Why they stack ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          Why different keys stack.
-        </h2>
+      <EditorialSection id="why-stack" title="Why different keys stack.">
         <p className="text-sm leading-relaxed text-zinc-600 mb-4">
           Different gap patterns see different historical positions. If their fire sets
           overlapped completely, adding a second pattern would do nothing. We add four
@@ -898,13 +879,10 @@ export default function StackingSymbolicMemoryPage() {
           aren&apos;t ranked by solo strength; they&apos;re ranked by the
           <em> complement</em> they bring to the running stack.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* ─── 4. Compositional case + failure case ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          Two more positions: composition and failure.
-        </h2>
+      <EditorialSection id="cases" title="Two more positions: composition and failure.">
         <p className="text-sm leading-relaxed text-zinc-600 mb-2">
           A second case where stacking mattered visibly: Supreme Court justices
           named in order. Two narrow patterns are confident; two wider ones are noisy.
@@ -949,13 +927,10 @@ export default function StackingSymbolicMemoryPage() {
             </>
           }
         />
-      </section>
+      </EditorialSection>
 
       {/* ─── 4b. Another axis: token-class hybrid keys ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          V7&apos;s second axis: token-class hybrid keys.
-        </h2>
+      <EditorialSection id="hybrid-keys" title="V7's second axis: token-class hybrid keys.">
         <p className="text-sm leading-relaxed text-zinc-600 mb-4">
           Gap patterns vary <em>which positions</em> the key reads. V7 has a second
           matcher that turns a different knob: <em>what each slot in the key
@@ -1027,13 +1002,10 @@ export default function StackingSymbolicMemoryPage() {
           don&apos;t. The choice of &ldquo;what fills the key&rdquo; is
           a grid, not a list.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* ─── 5. Cost asymmetry ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          Why a 79% loss rate still helps in aggregate.
-        </h2>
+      <EditorialSection id="cost-asymmetry" title="Why a 79% loss rate still helps in aggregate.">
         <p className="text-sm leading-relaxed text-zinc-600 mb-4">
           Most fires hurt slightly. A long left tail helps a lot. The aggregate is
           dominated by the tail.
@@ -1066,13 +1038,10 @@ export default function StackingSymbolicMemoryPage() {
           what remains, this is what production tuning does: trade quantity of
           fires for quality per fire, then crank <M expr="w" /> on the survivors.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* ─── 5b. Engineering note ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          Aside: how we measured all of this on CPUs.
-        </h2>
+      <EditorialSection id="cpu-measurement" title="Aside: how we measured all of this on CPUs.">
         <p className="text-sm leading-relaxed text-zinc-600 mb-4">
           Live inference on the 25M-token val set takes a 4&times;H100&thinsp;hour per
           rule variant. We tried over a hundred variants. The trick is to dump
@@ -1103,13 +1072,10 @@ export default function StackingSymbolicMemoryPage() {
           &mdash; and it&apos;s why we could iterate on a hundred match-criterion
           variants for less than the cost of one full re-eval.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* ─── 6. Math ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          Why the recipe stays causal.
-        </h2>
+      <EditorialSection id="causality" title="Why the recipe stays causal.">
         <div className="my-6 bg-zinc-50 border border-zinc-100 rounded-lg px-5 py-5">
           <M block expr="P_{\text{new}}(v) \;=\; (1 - w)\, P_{\text{old}}(v) \;+\; w\, Q_{\text{rule}}(v)" />
         </div>
@@ -1133,13 +1099,10 @@ export default function StackingSymbolicMemoryPage() {
           target is in the bucket but not top-1, the deployed kernel uses a slightly
           softer mix. Both are convex and preserve normalization.
         </p>
-      </section>
+      </EditorialSection>
 
       {/* ─── 7. Why C++ for the matcher ─── */}
-      <section className="mb-16">
-        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
-          Why the matcher is C++.
-        </h2>
+      <EditorialSection id="cpp-matcher" title="Why the matcher is C++.">
         <p className="text-sm leading-relaxed text-zinc-600 mb-4">
           Both of V7&apos;s matchers (gap-pattern and hybrid-key) run inside
           <code> tapin_cpp.py</code>, JIT-compiled
@@ -1221,9 +1184,7 @@ export default function StackingSymbolicMemoryPage() {
           here on the deployment substrate (post-TTT, full val). The recipe&apos;s
           remaining headroom is real.
         </p>
-      </section>
-
-      <Comments />
-    </div>
+      </EditorialSection>
+    </EditorialArticle>
   )
 }

@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef } from 'react';
+import { useRef, type RefObject } from 'react';
 import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import DiffuseImage from '@/components/DiffuseImage';
+import Live3DPlate from '@/components/live-3d/Live3DPlate';
 import { APPS, type AppItem } from '@/lib/apps-data';
 import ClawddyAscii from './ClawddyAscii';
 import FuelOSIcon from './FuelOSIcon';
@@ -21,19 +21,20 @@ const APP_PLATFORM: Record<string, string> = {
   'growth-tools': 'Web',
 };
 
-function GrowthToolsMark() {
+function GrowthToolsMark({ card }: { card: RefObject<HTMLDivElement | null> }) {
   return (
     <div
       className="relative transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] [transform:translateZ(0)] group-hover:[transform:translateZ(28px)]"
       style={{ width: '104px', height: '104px', transformStyle: 'preserve-3d' }}
     >
       <div className="relative w-full h-full rounded-full overflow-hidden bg-white ring-1 ring-black/[0.06] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.16)]">
-        <DiffuseImage
+        <Live3DPlate
+          plateId="growth-tools"
           src={growthSphereImg}
           alt="Growth Tools"
-          fill
           priority
-          sizes="104px"
+          sizes="406px" // the 1200x630 still is 406px wide once it covers the 104px circle at 2.05x
+          pointerArea={card}
           imgClassName="object-cover object-[50%_42%] scale-[2.05]"
         />
       </div>
@@ -127,7 +128,7 @@ function ProjectCard({ app, i }: { app: AppItem; i: number }) {
         <div className="flex-1 flex items-center justify-center min-h-0">
           {app.id === 'clawddy' && <ClawddyMark />}
           {app.id === 'fuelos' && <FuelOSIcon />}
-          {app.id === 'growth-tools' && <GrowthToolsMark />}
+          {app.id === 'growth-tools' && <GrowthToolsMark card={ref} />}
         </div>
 
         <div>

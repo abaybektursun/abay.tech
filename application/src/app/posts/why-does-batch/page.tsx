@@ -2,68 +2,69 @@
 
 import {
   EditorialArticle,
-  EditorialCallout,
   EditorialFigure,
-  EditorialFrame,
   EditorialHeader,
   EditorialSection,
 } from '@/components/editorial'
 import DiffuseImage from '@/components/DiffuseImage'
+import { M } from '@/components/Math'
 import { PostEyebrowWithProvenance } from '@/components/ui/ai-provenance'
 import bnInterpImg from '../../../../public/post_images/bn_interp.png'
+import archImg from '../../../../public/post_images/why_bn_works-1.png'
 
-import ArchitectureDiagram from './components/ArchitectureDiagram'
 import BatchNormMechanicsDemo from './components/BatchNormMechanicsDemo'
 import {
   ConvergenceExperiment,
   IcsNoiseExperiment,
   SmoothnessExperiment,
 } from './components/ExperimentPanels'
-import { M } from './components/Math'
 
 const LINK_CLS =
-  'font-medium text-[#0A0A09] underline decoration-black/25 underline-offset-4 hover:decoration-[#0A0A09] transition-colors'
-
-const P_CLS = 'max-w-[660px] text-[16px] leading-[1.7] tracking-[-0.004em] text-[#2E2E2B]'
+  'text-neutral-950 underline decoration-black/25 underline-offset-4 hover:decoration-neutral-950 transition-colors'
 
 export default function BatchNormPage() {
   return (
-    <EditorialArticle backHref="/projects" backLabel="Projects" showComments>
+    <EditorialArticle
+      showComments
+      citation={{
+        slug: 'why-does-batch',
+        title: 'Why Does Batch Normalization Work?',
+        date: '2019-01-15',
+        bibtexKey: 'bektursun2019batchnorm',
+      }}
+    >
       <EditorialHeader
         eyebrow={
           <PostEyebrowWithProvenance ai="why-does-batch">
-            January 2019 · Interactive Essay
+            January 2019
           </PostEyebrowWithProvenance>
         }
         title="Why Does Batch Normalization Work?"
-        deck="Reproducing Santurkar et al. live in the browser with TensorFlow.js — testing why BatchNorm accelerates training, why internal covariate shift isn’t the reason, and how it smooths the optimization landscape."
       />
 
-      {/* 01 — Introduction */}
-      <EditorialSection number="01" eyebrow="introduction" title="Beyond the conventional story">
-        <div className="mt-5 space-y-4">
-          <p className={P_CLS}>
-            Batch Normalization is a simple yet extremely effective technique that makes
-            learning with neural networks faster and more stable. Despite its widespread
-            adoption, the theoretical justification of BatchNorm has been vague and shaky.
-            The belief propagating through the ML community is that BatchNorm improves
-            optimization by reducing internal covariate shift (ICS). As we shall see, ICS
-            has little to no effect on optimization.
-          </p>
-          <p className={P_CLS}>
-            This post examines the explanations of why BatchNorm works, mainly agreeing
-            with the conclusions from{' '}
+      {/* Introduction */}
+      <EditorialSection id="introduction" title="Introduction">
+        <div className="space-y-[1.45rem]">
+          <p>
+            Batch Normalization is a simple yet extremely effective technique
+            that makes learning with neural networks faster and more stable.
+            Despite the common adoption, theoretical justification of BatchNorm
+            has been vague and shaky. The belief propagating through the ML
+            community is that BatchNorm improves optimization by reducing
+            internal covariate shift (ICS). As we shall see, ICS has little to
+            no effect on optimization. This blog post looks at the explanations
+            of why BatchNorm works, mainly agreeing with the conclusions from:{' '}
             <a
               href="https://arxiv.org/pdf/1805.11604.pdf"
               target="_blank"
               rel="noopener noreferrer"
               className={LINK_CLS}
             >
-              How Does Batch Normalization Help Optimization? (No, It Is Not About Internal
-              Covariate Shift) [1]
+              How Does Batch Normalization Help Optimization? (No, It Is Not
+              About Internal Covariate Shift) [1]
             </a>
-            . It joins the effort to make reproducibility and open source commonplace in
-            ML by reproducing the results from{' '}
+            . This work joins the effort of making reproducibility and
+            open-source a commonplace in ML by reproducing the results from{' '}
             <a
               href="https://arxiv.org/pdf/1805.11604.pdf"
               target="_blank"
@@ -72,7 +73,7 @@ export default function BatchNormPage() {
             >
               [1]
             </a>{' '}
-            live in your browser using{' '}
+            live in your browser (thanks to{' '}
             <a
               href="https://www.tensorflow.org/js"
               target="_blank"
@@ -81,10 +82,11 @@ export default function BatchNormPage() {
             >
               TensorFlow.js
             </a>
-            . To see the results you will train the models from scratch, made as easy as
-            clicking a button. Parameter initialization is random, so you will observe
-            slightly different trajectories every time you train. The original source code
-            lives in{' '}
+            ). To see the results you will have to train the models from
+            scratch, made as easy as clicking a button. Initialization of
+            parameters is random, therefore you will see completely different
+            results every time you train the models. Source code to the models
+            presented here can be found in{' '}
             <a
               href="https://github.com/abaybektursun/why-batchNorm-works"
               target="_blank"
@@ -98,80 +100,76 @@ export default function BatchNormPage() {
         </div>
       </EditorialSection>
 
-      {/* 02 — Mechanics */}
-      <EditorialSection
-        number="02"
-        eyebrow="mechanics"
-        title="Batch Normalization, step by step"
-      >
-        <div className="mt-5 space-y-4">
-          <p className={P_CLS}>
-            Batch Normalization is applied during training on hidden layers. It is similar
-            to feature scaling applied to the input data, except we do not divide by the
-            range. The idea is to track layer activations along each dimension and then
-            subtract the mini-batch mean and divide by the standard deviation for each
-            batch. The interactive visualization below walks through both steps.
+      {/* Batch Normalization, Mechanics */}
+      <EditorialSection id="mechanics" title="Batch Normalization, Mechanics">
+        <div className="space-y-[1.45rem]">
+          <p>
+            Batch Normalization is applied during training on hidden layers. It
+            is similar to the features scaling applied to the input data, but we
+            do not divide by the range. The idea is to keep track of the outputs
+            of layer activations along each dimension and then subtract the
+            accumulated mean and divide by standard deviation for each batch.
+            Interactive visualization below explains the process better.
           </p>
         </div>
 
         <EditorialFigure
-          number="fig. 01"
           bleed
-          caption="Interactive 2D activation batch: click Step 1 to center the cloud around the origin, Step 2 to rescale both dimensions to unit variance, and then explore the learnable affine parameters γ and β."
+          caption="Interactive 2D activation batch: click Step 1 to center the data around zero, Step 2 to normalize the variance, and explore the learnable parameters."
         >
           <BatchNormMechanicsDemo />
         </EditorialFigure>
 
-        <div className="mt-6 space-y-4">
-          <p className={P_CLS}>
-            One important detail is that Batch Normalization includes learnable
-            parameters. After centering and normalizing, the layer applies an affine
-            transformation:
-          </p>
-
-          <div className="max-w-[660px]">
-            <M expr="y_i \leftarrow \gamma \hat{x}_i + \beta" block />
-          </div>
-
-          <p className={P_CLS}>
-            Here <M expr="\gamma" /> and <M expr="\beta" /> are learned parameters and{' '}
-            <M expr="y_i" /> is the output of the BatchNorm layer. If normalization is
-            unhelpful for a given layer, the network can learn the identity mapping and
-            undo it. BatchNorm also behaves differently at test time: rather than
-            computing batch statistics on the fly, it uses the running mean and variance
-            accumulated during training via an exponential moving average.
+        <div className="space-y-[1.45rem]">
+          <p>
+            Important thing to note is that traditionally, Batch Normalization
+            has learnable parameters. After the steps shown above we learn a
+            linear transformation:{' '}
+            <M expr="y_i \leftarrow \gamma \hat{x}_i + \beta" /> where{' '}
+            <M expr="\gamma, \beta" /> are the learned parameters and{' '}
+            <M expr="y_i" /> is the output resulting from the BatchNorm layer.
+            So in case BatchNorm is actually not needed, these parameters will
+            learn the identity function to undo the Batch Normalization.
+            BatchNorm behaves differently during test time. We no longer
+            calculate the mean and variances but instead use what we have
+            accumulated during training time by using exponential moving
+            average.
           </p>
         </div>
       </EditorialSection>
 
-      {/* 03 — Does Batch Normalization Work? */}
+      {/* Does Batch Normalization Work? */}
       <EditorialSection
-        number="03"
-        eyebrow="empirical check"
-        title="Does Batch Normalization work?"
+        id="does-batch-normalization-work"
+        title="Does Batch Normalization Work?"
       >
-        <div className="mt-5 space-y-4">
-          <p className={P_CLS}>
-            Before examining why BatchNorm works, let’s convince ourselves that it really
-            works as well as advertised. We will train a convolutional neural network with
-            and without BatchNorm at both a low and a high learning rate. The two
-            architectures are shown below: on the left is a regular CNN, and on the right
-            is the exact same network with BatchNorm inserted after each convolutional
-            block.
+        <div className="space-y-[1.45rem]">
+          <p>
+            Before we look at the plausible reasons of why BatchNorm works
+            let&apos;s convince ourselves that it actually works as well as
+            it&apos;s believed to. We will train a CNN with and without
+            BatchNorm, on low and high learning rates. The default CNN
+            architectures we will be using are shown below. To the left is the
+            regular convolutional neural network and to the right is the same
+            network with addition of batch normalization after each convolution.
           </p>
         </div>
 
-        <EditorialFigure
-          number="fig. 02"
-          bleed
-          caption="Model architectures trained in the live browser experiments below: a 2-block baseline CNN (left) vs. the identical network with channel-wise BatchNorm after each max-pool layer (right)."
-        >
-          <ArchitectureDiagram />
+        <EditorialFigure caption="Architecture used in this post.">
+          <div className="max-w-[440px] mx-auto">
+            <DiffuseImage
+              src={archImg}
+              alt="CNN and CNN with BatchNorm architectures used in this post"
+              sizes="(max-width: 640px) 100vw, 440px"
+              placeholderBg={null}
+              className="w-full h-auto"
+            />
+          </div>
         </EditorialFigure>
 
-        <div className="mt-6 space-y-4">
-          <p className={P_CLS}>
-            We train a digit classifier on the classic{' '}
+        <div className="space-y-[1.45rem]">
+          <p>
+            We are going to train digit classifier using the good ol&apos;{' '}
             <a
               href="https://yann.lecun.com/exdb/mnist/"
               target="_blank"
@@ -180,36 +178,39 @@ export default function BatchNormPage() {
             >
               MNIST dataset
             </a>
-            . Click <strong>Train in browser</strong> below to run all four trainings live
-            on your device (MNIST downloads once and stays cached for the remaining
-            experiments).
+            . Below, you can train these two models right in your browser, just
+            click <strong>Train</strong>.{' '}
+            <em>
+              After you start training, please give it a minute or less to
+              finish training, otherwise the page might lag.
+            </em>
           </p>
         </div>
 
         <EditorialFigure
-          number="fig. 03"
           bleed
-          caption="Evaluation of Regular CNN vs. CNN + BatchNorm on held-out MNIST test digits during SGD training at low (0.1) and high (0.5) learning rates."
+          caption="Evaluation of the CNN vs CNN with BatchNorm on the test set during training with different learning rates."
         >
           <ConvergenceExperiment />
         </EditorialFigure>
 
-        <p className={P_CLS}>
-          Once training completes, you should see BatchNorm outperforming the baseline at
-          both learning rates. It is common for the standard CNN without BatchNorm to
-          stall or diverge at the higher learning rate, whereas with BatchNorm it simply
-          trains faster.
-        </p>
+        <div className="space-y-[1.45rem]">
+          <p>
+            Now the training is complete, hopefully you see that with both
+            learning rates, BatchNorm performs better. It&apos;s not unusual for
+            the standard CNN without BatchNorm to get lost and diverge with
+            higher learning rate, where with BatchNorm it just trains faster.
+          </p>
+        </div>
       </EditorialSection>
 
-      {/* 04 — Internal Covariate Shift & Error Surface */}
+      {/* Internal Covariate Shift */}
       <EditorialSection
-        number="04"
-        eyebrow="the hypothesis"
-        title="Internal covariate shift and the error surface"
+        id="internal-covariate-shift"
+        title="Internal Covariate Shift"
       >
-        <div className="mt-5 space-y-4">
-          <p className={P_CLS}>
+        <div className="space-y-[1.45rem]">
+          <p>
             According to the original BatchNorm paper{' '}
             <a
               href="https://arxiv.org/pdf/1502.03167.pdf"
@@ -219,99 +220,15 @@ export default function BatchNormPage() {
             >
               [3]
             </a>
-            , the technique works because it remedies Internal Covariate Shift (ICS) —
-            the change in the distribution of hidden-layer inputs as earlier weights
-            update during training. Concretely, the mean shifts, the variance changes, and
-            the distribution shape drifts. Intuitively this sounds compelling: if the
-            first layer’s activations start roughly Gaussian around one center and then
-            drift and skew as training proceeds, the second layer must continuously adapt.
-            Yet as{' '}
-            <a
-              href="https://arxiv.org/pdf/1805.11604.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={LINK_CLS}
-            >
-              Santurkar et al. [1]
-            </a>{' '}
-            demonstrate, ICS has little to do with optimization performance, and BatchNorm
-            does not even reliably reduce it.
-          </p>
-
-          <p className={P_CLS}>
-            Even before BatchNorm became mainstream, Geoffrey Hinton showed how shifting
-            and scaling inputs reshapes the error surface. As he explained in his{' '}
-            <a
-              href="https://www.youtube.com/watch?v=Xjtu1L7RwVM&list=PLoRl3Ht4JOcdU872GhiYWf6jwrk_SNhz9&index=26"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={LINK_CLS}
-            >
-              Neural Networks Course (Lecture 6.2 — A bag of tricks for mini-batch
-              gradient descent)
-            </a>
-            , centering data around zero and normalizing scale gives each dimension
-            similar curvature, turning an elongated, high-curvature elliptical ravine into
-            a far more spherical basin.
-          </p>
-        </div>
-
-        <EditorialFigure
-          number="fig. 04"
-          bleed
-          caption={
-            <>
-              Visualization of deep network loss surfaces without (top) and with (bottom)
-              Batch Normalization across optimizers. Source:{' '}
-              <a
-                href="https://arxiv.org/pdf/1612.04010v1.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={LINK_CLS}
-              >
-                D. Jiwoong et al. [2]
-              </a>
-              .
-            </>
-          }
-        >
-          <EditorialFrame className="bg-white p-2 sm:p-3">
-            <DiffuseImage
-              src={bnInterpImg}
-              alt="Visualization of deep network loss surfaces with and without Batch Normalization from D. Jiwoong et al."
-              sizes="(max-width: 960px) 100vw, 896px"
-              className="w-full h-auto rounded-xl"
-            />
-          </EditorialFrame>
-        </EditorialFigure>
-
-        <p className={P_CLS}>
-          Empirical work by{' '}
-          <a
-            href="https://arxiv.org/pdf/1612.04010v1.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LINK_CLS}
-          >
-            D. Jiwoong et al. [2]
-          </a>{' '}
-          (figure above) observed clean, unimodal transitions with Batch Normalization,
-          whereas without BatchNorm they reported wide, bumpy surfaces that are not
-          necessarily unimodal. They also found that without BatchNorm, optimization
-          depends heavily on weight initialization — BatchNorm makes the network much less
-          sensitive to its starting state.
-        </p>
-      </EditorialSection>
-
-      {/* 05 — Fundamental Analysis */}
-      <EditorialSection
-        number="05"
-        eyebrow="fundamental analysis"
-        title="Lipschitzness and a smoother optimization landscape"
-      >
-        <div className="mt-5 space-y-4">
-          <p className={P_CLS}>
-            The authors of{' '}
+            , the trick works because it remedies the Internal Covariate Shift
+            (ICS). ICS refers to the change of distribution of inputs to the
+            hidden layers as the parameters of the model change. Concretely,
+            shift of the mean, variance, and change in distribution shape.
+            Intuitively this explanation feels correct. Let&apos;s say in the
+            beginning, activations of the first layer look gaussian centered at
+            some point, but as training progresses, entire distribution moves to
+            another mean and becomes skewed, potentially this confuses the
+            second layer and it takes longer for it to adapt. But as{' '}
             <a
               href="https://arxiv.org/pdf/1805.11604.pdf"
               target="_blank"
@@ -320,121 +237,223 @@ export default function BatchNormPage() {
             >
               [1]
             </a>{' '}
-            provide both empirical evidence and theoretical proof that the primary
-            mechanism is geometric rather than distributional:
-          </p>
-
-          <EditorialCallout>
-            BatchNorm helps optimization by making the loss landscape significantly
-            smoother — improving the Lipschitzness of both the loss and its gradients —
-            rather than by reducing internal covariate shift.
-          </EditorialCallout>
-
-          <p className={P_CLS}>
-            Formally, a function <M expr="f" /> is <M expr="L" />-Lipschitz if{' '}
-            <M expr="\|f(x_1) - f(x_2)\| \le L\|x_1 - x_2\|" />, and Lipschitzness of its
-            gradients is captured by <M expr="\beta" />-smoothness: <M expr="f" /> is{' '}
-            <M expr="\beta" />-smooth if{' '}
-            <M expr="\|\nabla f(x_1) - \nabla f(x_2)\| \le \beta \|x_1 - x_2\|" /> for
-            inputs <M expr="x_1, x_2" />. They further show that BatchNorm is not unique in
-            this regard: their <M expr="\ell_1" />, <M expr="\ell_2" />, and{' '}
-            <M expr="\ell_{\max}" /> activation normalizations yield similar smoothing
-            benefits even when they introduce higher ICS. Fundamental research like this
-            matters not only for understanding, but for cultivating an ML culture built on
-            first principles.
-          </p>
-
-          <p className={P_CLS}>
-            Let’s test the ICS claim directly. We will train three models at the same
-            learning rate (<M expr="\eta = 0.15" />): a <strong>Regular CNN</strong>, a{' '}
-            <strong>CNN + BatchNorm</strong>, and a{' '}
-            <strong>CNN + BatchNorm + Noise</strong> model where random noise from a
-            non-zero-mean, non-unit-variance distribution is injected immediately after
-            each BatchNorm layer at every step. That noise creates severe, chaotic
-            covariate shift — yet the model still outperforms the regular CNN.
-          </p>
-        </div>
-
-        <EditorialFigure
-          number="fig. 05"
-          bleed
-          caption="Training loss and accuracy (top) alongside step-to-step shifts in Layer 2 activation mean and variance (bottom). Deliberately injecting chaotic ICS into BatchNorm barely hurts convergence."
-        >
-          <IcsNoiseExperiment />
-        </EditorialFigure>
-
-        <div className="mt-6 space-y-4">
-          <p className={P_CLS}>
-            After training, you should see BatchNorm with or without noise outperforming
-            the regular CNN. Meanwhile, in the bottom two charts, the activation moments
-            (mean and variance) of the noisy BatchNorm model fluctuate wildly from step to
-            step. Even when we intentionally inject massive ICS, the network trains better
-            — directly supporting the authors’ conclusion.
-          </p>
-
-          <p className={P_CLS}>
-            Finally, let’s train Regular CNN vs. CNN + BatchNorm one last time to measure
-            landscape smoothness directly. The left chart tracks how sharply the loss
-            jumps between consecutive steps, and the right chart tracks local “effective”{' '}
-            <M expr="\beta" />-smoothness measured while stepping in the direction of the
-            gradient. Because deep networks are non-linear, global{' '}
-            <M expr="\beta" />-smoothness does not hold everywhere, so we probe local
-            effective <M expr="\beta" />-smoothness around each iterate. Lower, steadier
-            values indicate a smoother, more predictable gradient field.
-          </p>
-        </div>
-
-        <EditorialFigure
-          number="fig. 06"
-          bleed
-          caption="Step-to-step loss variation (left) and local effective β-smoothness along the Layer 1 activation gradient direction (right)."
-        >
-          <SmoothnessExperiment />
-        </EditorialFigure>
-
-        <div className="mt-6 space-y-4">
-          <p className={P_CLS}>
-            The local effective <M expr="\beta" />-smoothness above is computed by
-            choosing a range of step sizes <M expr="a \in [0.05, 0.35]" /> and, at every
-            training step <M expr="t" />, evaluating:
-          </p>
-
-          <div className="max-w-[660px]">
-            <M
-              expr="\hat{\beta}_{\text{eff}}(t) = \max_{a} \frac{\left\| \nabla f(x_t) - \nabla f\!\left(x_t - a\,\nabla f(x_t)\right) \right\|_2}{\left\| a\,\nabla f(x_t) \right\|_2}"
-              block
-            />
-          </div>
-
-          <p className={P_CLS}>
-            where <M expr="\nabla f" /> is the gradient of the loss with respect to{' '}
-            <M expr="x_t" />, the output activations of the first convolution / BatchNorm
-            block.
+            shows, this reasoning might not be correct. Their results show that
+            ICS has little to do with optimization performance, and BatchNorm
+            does not have significant effect on ICS.
           </p>
         </div>
       </EditorialSection>
 
-      {/* 06 — References */}
-      <EditorialSection number="06" eyebrow="references" title="Papers cited">
-        <ol className="mt-5 max-w-[660px] space-y-3 text-[14.5px] leading-[1.65] text-[#575652]">
-          <li className="grid grid-cols-[28px_1fr] gap-2">
-            <span className="font-mono text-[12px] text-[#666560] pt-0.5">[1]</span>
+      {/* Error Surface */}
+      <EditorialSection id="error-surface" title="Error Surface">
+        <div className="space-y-[1.45rem]">
+          <p>
+            Even before BatchNorm was mainstream, Geoffrey Hinton showed how
+            shifting and scaling the inputs can reshape the error surface. As he
+            explained in his{' '}
+            <a
+              href="https://www.youtube.com/watch?v=Xjtu1L7RwVM&list=PLoRl3Ht4JOcdU872GhiYWf6jwrk_SNhz9&index=26"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={LINK_CLS}
+            >
+              Neural Networks Course (Lecture 6.2: A bag of tricks for mini
+              batch gradient descent)
+            </a>
+            , centering data around zero and scaling gives each dimension
+            similar curvature and makes the error surface more spherical as
+            opposed to high curvature ellipse.
+          </p>
+        </div>
+
+        <EditorialFigure
+          caption={
+            <>
+              Visualization of the Loss Surface with (top) and without (bottom)
+              batch-normalization. Source:{' '}
+              <a
+                href="https://arxiv.org/pdf/1612.04010v1.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LINK_CLS}
+              >
+                [2]
+              </a>
+            </>
+          }
+        >
+          <DiffuseImage
+            src={bnInterpImg}
+            alt="Visualization of deep network loss surfaces with and without Batch Normalization from D. Jiwoong et al."
+            sizes="(max-width: 720px) 100vw, 660px"
+            placeholderBg={null}
+            className="w-full h-auto"
+          />
+        </EditorialFigure>
+
+        <div className="space-y-[1.45rem]">
+          <p>
+            Empirical work done by{' '}
+            <a
+              href="https://arxiv.org/pdf/1612.04010v1.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={LINK_CLS}
+            >
+              D. Jiwoong et al. [2]
+            </a>{' '}
+            (figure above) observed sharp unimodal jumps in performance with
+            batch normalization, but without batch normalization they reported
+            wide bumpy shapes that are not necessarily unimodal. They also
+            discovered that without BatchNorm, optimization performance depends
+            highly on the weight initialization. Their research suggests that
+            BatchNorm makes network much less dependent on the initial state.
+          </p>
+        </div>
+      </EditorialSection>
+
+      {/* Fundamental Analysis */}
+      <EditorialSection id="fundamental-analysis" title="Fundamental Analysis">
+        <div className="space-y-[1.45rem]">
+          <p>
+            Authors of{' '}
+            <a
+              href="https://arxiv.org/pdf/1805.11604.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={LINK_CLS}
+            >
+              [1]
+            </a>{' '}
+            offer their fundamental analysis of BatchNorm&apos;s effect on
+            optimization. They provide both empirical evidence and theoretical
+            proof that{' '}
+            <em>
+              BatchNorm helps optimization by making optimization landscape
+              smoother
+            </em>{' '}
+            rather than reducing ICS. As we shall see, results suggest ICS might
+            even have no role in optimization process. They formalize their
+            argument by showing that BatchNorm improves Lipschitzness of both
+            the loss and the gradients. Function <M expr="f" /> is known to be{' '}
+            <M expr="L" />
+            -Lipschitz if{' '}
+            <M expr="\|f(x_1) - f(x_2)\| \le L\|x_1 - x_2\|" />. Lipschitzness
+            of the gradient is defined by <M expr="\beta" />
+            -smoothness, and <M expr="f" /> is <M expr="\beta" />
+            -smooth if the function gradients are <M expr="\beta" />
+            -Lipschitz:{' '}
+            <M expr="\|\nabla f(x_1) - \nabla f(x_2)\| \le \beta \|x_1 - x_2\|" />{' '}
+            where <M expr="x_1" /> and <M expr="x_2" /> are inputs. They as well
+            show that batch norm is not the only way of normalizing the
+            activations to smoothen the loss landscape. They show that their{' '}
+            <M expr="\ell_1" />, <M expr="\ell_2" />, <M expr="\ell_{\max}" />{' '}
+            normalization methods provide similar benefits, although they can
+            introduce higher ICS. To see these normalization results and the
+            mathematical proofs please refer to the paper. I personally believe
+            this type of fundamental research is very important not only for
+            understanding but also for cultivating ML research culture which
+            builds on first principles.
+          </p>
+
+          <p>
+            We are now going to see that BatchNorm has no significant effect on
+            ICS, and that ICS neither hurts or improves optimization. We will be
+            training three different models: Regular CNN, CNN with BatchNorm,
+            and CNN with BatchNorm injected with noise (right after BatchNorm).
+            The noise is sampled from a non-zero mean and non-unit variance
+            distribution, and such noise introduces chaotic covariate shifts,
+            yet the model still performs better than regular CNN. When ready, go
+            ahead and smash dat train button.
+          </p>
+        </div>
+
+        <EditorialFigure
+          bleed
+          caption="Evaluation of the models on train set (top) and change of activation moments (mean & variance) between successive steps (bottom)."
+        >
+          <IcsNoiseExperiment />
+        </EditorialFigure>
+
+        <div className="space-y-[1.45rem]">
+          <p>
+            After training you should see that BatchNorm with or without noise
+            performs better than regular CNN. Also, in the bottom two charts you
+            should see in case of the BatchNorm with noise, moments (mean &amp;
+            variance) of the activations fluctuate like crazy. So we are
+            intentionally introducing ICS, yet the model still performs better.
+            This supports the argument put forward by the authors.
+          </p>
+
+          <p>
+            We are going to train CNN vs CNN + Batch Norm for the last time to
+            look at the smoothness effect that BatchNorm introduces. Left chart
+            shows how loss changes between each training step, and the right
+            chart shows &ldquo;effective&rdquo; <M expr="\beta" /> smoothness
+            observed while interpolating in the direction of the gradient. The
+            &ldquo;effective&rdquo; <M expr="\beta" /> refers to the fact that
+            we can&apos;t achieve global <M expr="\beta" /> smoothness due to
+            the non-linearities, but we can approximate local
+            &ldquo;effective&rdquo; <M expr="\beta" /> smoothness. Lower and
+            less fluctuating values indicate smoothness.
+          </p>
+        </div>
+
+        <EditorialFigure
+          bleed
+          caption={
+            <>
+              Loss change between successive steps (left) and
+              &ldquo;effective&rdquo; <M expr="\beta" />
+              -smoothness (right).
+            </>
+          }
+        >
+          <SmoothnessExperiment />
+        </EditorialFigure>
+
+        <div className="space-y-[1.45rem]">
+          <p>
+            The local <M expr="\beta" />
+            -smoothness above is computed as follows: we pick some range{' '}
+            <M expr="a" />, and every training step <M expr="t" /> we travel in
+            that range and calculate:
+          </p>
+
+          <M
+            expr="\max_{a} \frac{\left\| \nabla f(x_t) - \nabla f\!\left(x_t - a\,\nabla f(x_t)\right) \right\|}{\left\| a\,\nabla f(x_t) \right\|}"
+            block
+          />
+
+          <p>
+            where <M expr="\nabla f" /> is the gradient of the loss with respect
+            to <M expr="x_t" /> (activation of convolution/BatchNorm layer).
+          </p>
+        </div>
+      </EditorialSection>
+
+      {/* References */}
+      <EditorialSection id="references" title="References">
+        <ol className="space-y-3 text-[14.5px] leading-[1.6] text-[#575652]">
+          <li className="grid grid-cols-[26px_1fr] gap-2">
+            <span className="font-mono text-[12px] text-[#676767] pt-0.5">[1]</span>
             <span>
-              Shibani Santurkar, Dimitris Tsipras, Andrew Ilyas, and Aleksander Madry.{' '}
+              Shibani Santurkar, Dimitris Tsipras, Andrew Ilyas, and Aleksander
+              Madry.{' '}
               <a
                 href="https://arxiv.org/pdf/1805.11604.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={LINK_CLS}
               >
-                How Does Batch Normalization Help Optimization? (No, It Is Not About
-                Internal Covariate Shift)
+                How Does Batch Normalization Help Optimization? (No, It Is Not
+                About Internal Covariate Shift)
               </a>
               . <em>arXiv:1805.11604</em>, June 2018.
             </span>
           </li>
-          <li className="grid grid-cols-[28px_1fr] gap-2">
-            <span className="font-mono text-[12px] text-[#666560] pt-0.5">[2]</span>
+          <li className="grid grid-cols-[26px_1fr] gap-2">
+            <span className="font-mono text-[12px] text-[#676767] pt-0.5">[2]</span>
             <span>
               Daniel Jiwoong Im, Michael Tao, and Kristin Branson.{' '}
               <a
@@ -448,8 +467,8 @@ export default function BatchNormPage() {
               . <em>arXiv:1612.04010</em>, December 2016.
             </span>
           </li>
-          <li className="grid grid-cols-[28px_1fr] gap-2">
-            <span className="font-mono text-[12px] text-[#666560] pt-0.5">[3]</span>
+          <li className="grid grid-cols-[26px_1fr] gap-2">
+            <span className="font-mono text-[12px] text-[#676767] pt-0.5">[3]</span>
             <span>
               Sergey Ioffe and Christian Szegedy.{' '}
               <a
@@ -458,8 +477,8 @@ export default function BatchNormPage() {
                 rel="noopener noreferrer"
                 className={LINK_CLS}
               >
-                Batch Normalization: Accelerating Deep Network Training by Reducing
-                Internal Covariate Shift
+                Batch Normalization: Accelerating Deep Network Training by
+                Reducing Internal Covariate Shift
               </a>
               . <em>arXiv:1502.03167</em>, March 2015.
             </span>

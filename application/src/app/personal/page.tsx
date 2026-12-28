@@ -1,9 +1,15 @@
 import type { Metadata } from 'next';
+import type { StaticImageData } from 'next/image';
 import Container from '@/components/container';
 import { AnimatedSection } from '@/components/AnimatedPageWrapper';
 import PostCard, { type PostCardItem } from '@/components/PostCard';
 import { PERSONAL_PROJECTS } from '@/lib/personal-data';
 import { SITE } from '@/config/site';
+import hyroxBanner from '@/app/hyrox/opengraph-image.jpg';
+
+const PERSONAL_BANNERS: Record<string, StaticImageData> = {
+  hyrox: hyroxBanner,
+};
 
 export const metadata: Metadata = {
   title: 'Beyond Tech',
@@ -27,7 +33,7 @@ export const metadata: Metadata = {
 export default function PersonalPage() {
   const items: (PostCardItem & { href: string })[] = [...PERSONAL_PROJECTS]
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map((p) => ({ ...p, href: `/${p.slug}` }));
+    .map((p) => ({ ...p, image: PERSONAL_BANNERS[p.slug], href: `/${p.slug}` }));
 
   return (
     <Container>
