@@ -127,8 +127,8 @@ class StudioEngineImpl {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
-    // PCF honours the light's blur radius in r160; PCFSoft uses a fixed kernel.
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    // VSM uses separable Gaussian blur passes for silky-smooth softbox shadows with zero PCF texel crawling.
+    renderer.shadowMap.type = THREE.VSMShadowMap;
     // Newer Three versions expose this knob; r160 uses the shared drawing-buffer size.
     if ('transmissionResolutionScale' in renderer) {
       (renderer as THREE.WebGLRenderer & { transmissionResolutionScale: number }).transmissionResolutionScale =

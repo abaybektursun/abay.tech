@@ -177,7 +177,7 @@ function createBackdrop(cover: THREE.IUniform<THREE.Vector2>) {
   return mesh;
 }
 
-/** The floor only darkens the backdrop, rotating smoothly with the plinth on the turntable. */
+/** The floor only darkens the backdrop by the baked still shadow, fading out as the live VSM shadow takes over. */
 function createFloorMaterial(shadow: THREE.Texture, still: THREE.Matrix4) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
@@ -188,20 +188,19 @@ function createFloorMaterial(shadow: THREE.Texture, still: THREE.Matrix4) {
       uShadow: { value: shadow },
       uWindow: { value: SHADOW_WINDOW },
       uStill: { value: still },
-      uTurnY: { value: 0.0 },
+      uBakedMix: { value: 1.0 },
     },
     vertexShader: VERTEX,
     fragmentShader: /* glsl */ `
       uniform sampler2D uShadow;
       uniform vec4 uWindow;
-      uniform float uTurnY;
+      uniform float uBakedMix;
       varying vec3 vWorld;
       ${STILL_PIXEL}
       void main() {
-        float c = cos(uTurnY), s = sin(uTurnY);
-        vec3 rotW = vec3(c * vWorld.x - s * vWorld.z, vWorld.y, s * vWorld.x + c * vWorld.z);
-        vec2 t = clamp(windowUv(stillPixel(rotW), uWindow), 0.0, 1.0);
-        gl_FragColor = vec4(texture2D(uShadow, t).rgb, 1.0);
+        vec2 t = clamp(windowUv(stillPixel(vWorld), uWindow), 0.0, 1.0);
+        vec3 baked = texture2D(uShadow, t).rgb;
+        gl_FragColor = vec4(mix(vec3(1.0), baked, uBakedMix), 1.0);
       }
     `,
   });
@@ -336,11 +335,49 @@ export function createBlenderInklingPlate(
     mesh.material = material;
     return mesh;
   };
+  // Fixed upper-left studio softbox casting a silky Gaussian-blurred VSM shadow of all 3 rings + plinth
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  keyLight.position.set(-4.2, 7.6, 3.6);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 2;
+  keyLight.shadow.camera.far = 18;
+  keyLight.shadow.camera.left = -3.2;
+  keyLight.shadow.camera.right = 3.2;
+  keyLight.shadow.camera.top = 3.2;
+  keyLight.shadow.camera.bottom = -3.2;
+  keyLight.shadow.radius = 10;
+  keyLight.shadow.blurSamples = 18;
+  keyLight.shadow.bias = -0.0008;
+  scene.add(keyLight);
+
   const floorMat = createFloorMaterial(assets.shadow, still);
-  setMaterial('StudioFloor', floorMat).renderOrder = -1;
+  const floor = setMaterial('StudioFloor', floorMat);
+  floor.renderOrder = -2;
+
+  const liveShadowMat = new THREE.ShadowMaterial({
+    opacity: 0.0,
+    depthWrite: false,
+    depthTest: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  const liveShadowFloor = new THREE.Mesh(floor.geometry, liveShadowMat);
+  liveShadowFloor.position.copy(floor.position);
+  liveShadowFloor.rotation.copy(floor.rotation);
+  liveShadowFloor.scale.copy(floor.scale);
+  liveShadowFloor.receiveShadow = true;
+  liveShadowFloor.renderOrder = -1;
+  floor.parent?.add(liveShadowFloor);
+
   const plinth = setMaterial('MarblePlinth', createMarbleMaterial(assets.marble, still));
   const glass = setMaterial('RingGlass', createGlassMaterial(assets.tones));
   const track = setMaterial('RingTrack', createTrackMaterial(assets.tones));
+  for (const m of [plinth, glass, track]) {
+    m.castShadow = true;
+    m.renderOrder = 0;
+  }
 
   // Mount plinth + rings on a museum turntable pivot under fixed studio lights
   const turntable = new THREE.Group();
@@ -354,20 +391,25 @@ export function createBlenderInklingPlate(
     scene,
     camera,
     update({ pointerX, pointerY, hover }) {
-      const turnY = pointerX * 0.22;
+      const turnY = pointerX * 0.24;
       turntable.rotation.y = turnY;
-      floorMat.uniforms.uTurnY.value = turnY;
 
       // Keep camera horizontally fixed (stationary backdrop & horizon!), gentle vertical tilt + dolly
       orbit.set(rest.radius - hover * 0.55, rest.phi - pointerY * 0.06, 0);
       camera.position.setFromSpherical(orbit).add(LOOK_TARGET);
       camera.lookAt(LOOK_TARGET);
+
+      // Crossfade baked still shadow -> true live VSM cast shadow from the fixed upper-left studio light
+      const turnBlend = THREE.MathUtils.smoothstep(Math.abs(turnY), 0.0, 0.08);
+      floorMat.uniforms.uBakedMix.value = 1.0 - turnBlend;
+      liveShadowMat.opacity = 0.16 * turnBlend;
     },
     resize(aspect) {
       setFrame(aspect);
       cover.value.set(Math.min(1, aspect / FRAME_ASPECT), Math.min(1, FRAME_ASPECT / aspect));
     },
     dispose() {
+      liveShadowMat.dispose();
       disposeSceneResources(scene);
     },
   };

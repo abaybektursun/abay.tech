@@ -44,12 +44,12 @@ const DITHER = /* glsl */ `
   }
 `;
 
-/** The floor with its shadows (rotating smoothly under the wave) curving into a fixed studio wall. */
+/** The floor with its baked shadows at rest, crossfading to the clean unshadowed studio cyclorama when turning. */
 function createFloor(floor: THREE.Texture, still: THREE.Matrix4) {
   const material = new THREE.ShaderMaterial({
     depthWrite: false,
     depthTest: false,
-    uniforms: { uFloor: { value: floor }, uStill: { value: still }, uTurnY: { value: 0.0 } },
+    uniforms: { uFloor: { value: floor }, uStill: { value: still }, uBakedMix: { value: 1.0 } },
     vertexShader: /* glsl */ `
       varying vec3 vRay;
       void main() {
@@ -61,37 +61,27 @@ function createFloor(floor: THREE.Texture, still: THREE.Matrix4) {
     fragmentShader: /* glsl */ `
       uniform sampler2D uFloor;
       uniform mat4 uStill;
-      uniform float uTurnY;
+      uniform float uBakedMix;
       varying vec3 vRay;
       ${DITHER}
       const vec2 STILL = vec2(1200.0, 630.0);
       const float PAD = 120.0; // the map continues this many pixels past the still
       const float WALL_Z = -3.0;
       void main() {
-        float tWall = (WALL_Z - cameraPosition.z) / vRay.z;
-        float t = tWall;
-        float isFloor = 0.0;
-        if (vRay.y < 0.0) {
-          float tFloor = -cameraPosition.y / vRay.y;
-          if (tFloor < tWall) {
-            t = tFloor;
-            isFloor = 1.0;
-          }
-        }
-        vec3 hit = cameraPosition + vRay * t;
-        float rotMask = isFloor * smoothstep(WALL_Z, WALL_Z + 1.5, hit.z);
-        float a = uTurnY * rotMask;
-        float c = cos(a), s = sin(a);
-        vec3 rotHit = vec3(c * hit.x - s * hit.z, hit.y, s * hit.x + c * hit.z);
-        vec4 clip = uStill * vec4(rotHit, 1.0);
+        float t = (WALL_Z - cameraPosition.z) / vRay.z;
+        if (vRay.y < 0.0) t = min(t, -cameraPosition.y / vRay.y);
+        vec4 clip = uStill * vec4(cameraPosition + vRay * t, 1.0);
         vec2 pixel = clip.xy / clip.w * 0.5 * STILL; // from the still's centre
-        gl_FragColor = vec4(texture2D(uFloor, pixel / (STILL + 2.0 * PAD) + 0.5).rgb + dither(), 1.0);
+        vec2 uv = pixel / (STILL + 2.0 * PAD) + 0.5;
+        vec3 baked = texture2D(uFloor, uv).rgb;
+        vec3 clean = texture2D(uFloor, vec2(0.06, clamp(uv.y, 0.02, 0.98))).rgb;
+        gl_FragColor = vec4(mix(clean, baked, uBakedMix) + dither(), 1.0);
       }
     `,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1;
+  mesh.renderOrder = -2;
   return { mesh, material };
 }
 
@@ -214,6 +204,35 @@ export function createBlenderCopyConsultingPlate(
   setFrame(FRAME_ASPECT);
   const still = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
 
+  // Fixed upper-left studio softbox casting a silky Gaussian-blurred VSM shadow of the glass & paper wave
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  keyLight.position.set(-5.8, 6.6, 2.8);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 2;
+  keyLight.shadow.camera.far = 18;
+  keyLight.shadow.camera.left = -3.8;
+  keyLight.shadow.camera.right = 3.8;
+  keyLight.shadow.camera.top = 3.8;
+  keyLight.shadow.camera.bottom = -3.8;
+  keyLight.shadow.radius = 9;
+  keyLight.shadow.blurSamples = 18;
+  keyLight.shadow.bias = -0.0008;
+  scene.add(keyLight);
+
+  const liveShadowMat = new THREE.ShadowMaterial({
+    opacity: 0.0,
+    depthWrite: false,
+    depthTest: true,
+  });
+  const liveShadowFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(16, 16).rotateX(-Math.PI / 2),
+    liveShadowMat
+  );
+  liveShadowFloor.receiveShadow = true;
+  liveShadowFloor.renderOrder = -1;
+  scene.add(liveShadowFloor);
+
   const floor = createFloor(assets.floor, still);
   scene.add(floor.mesh);
   const model = assets.gltfScene.clone(true);
@@ -221,6 +240,10 @@ export function createBlenderCopyConsultingPlate(
   const paper = model.getObjectByName('Paper') as THREE.Mesh;
   glass.material = createGlassMaterial(assets.tones);
   paper.material = createPaperMaterial(assets.tones);
+  glass.castShadow = true;
+  paper.castShadow = true;
+  glass.renderOrder = 0;
+  paper.renderOrder = 0;
 
   const turntable = new THREE.Group();
   turntable.add(glass, paper);
@@ -234,17 +257,22 @@ export function createBlenderCopyConsultingPlate(
     scene,
     camera,
     update({ pointerX, pointerY, hover }) {
-      const turnY = pointerX * 0.15;
+      const turnY = pointerX * 0.20;
       turntable.rotation.y = turnY;
-      floor.material.uniforms.uTurnY.value = turnY;
 
       // Horizontally fixed camera (stationary studio wall!), gentle vertical inspection tilt
       orbit.set(rest.radius - hover * 0.4, rest.phi - pointerY * 0.05, 0);
       camera.position.setFromSpherical(orbit).add(TARGET);
       camera.lookAt(TARGET);
+
+      // Crossfade baked floor shadow -> real-time fixed-light VSM shadow of the wave
+      const turnBlend = THREE.MathUtils.smoothstep(Math.abs(turnY), 0.0, 0.08);
+      floor.material.uniforms.uBakedMix.value = 1.0 - turnBlend;
+      liveShadowMat.opacity = 0.20 * turnBlend;
     },
     resize: setFrame,
     dispose() {
+      liveShadowMat.dispose();
       disposeSceneResources(scene);
     },
   };

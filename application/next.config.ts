@@ -37,25 +37,8 @@ const nextConfig: NextConfig = {
         destination: '/posts/why-does-batch',
         permanent: true,
       },
-      {
-        source: '/blog/2023/07/08/unseen-opportunities-mining-upwork-with-gpt',
-        destination: '/posts/upwork',
-        permanent: true,
-      },
     ]
   },
-  async rewrites() {
-    return [
-      {
-        source: '/april_28_2026_gevity',
-        destination: '/april_28_2026_gevity/index.html',
-      },
-      {
-        source: '/april_28_2026_gevity/',
-        destination: '/april_28_2026_gevity/index.html',
-      },
-    ]
-  }
 };
 
 export default nextConfig;

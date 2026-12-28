@@ -46,12 +46,12 @@ const DITHER = /* glsl */ `
   }
 `;
 
-/** The floor with its shadows (rotating smoothly under the sculpture) curving into a fixed studio wall. */
+/** The floor with its baked shadows at rest, crossfading to the clean unshadowed studio cyclorama when turning. */
 function createFloor(floor: THREE.Texture, still: THREE.Matrix4) {
   const material = new THREE.ShaderMaterial({
     depthWrite: false,
     depthTest: false,
-    uniforms: { uFloor: { value: floor }, uStill: { value: still }, uTurnY: { value: 0.0 } },
+    uniforms: { uFloor: { value: floor }, uStill: { value: still }, uBakedMix: { value: 1.0 } },
     vertexShader: /* glsl */ `
       varying vec3 vRay;
       void main() {
@@ -63,38 +63,27 @@ function createFloor(floor: THREE.Texture, still: THREE.Matrix4) {
     fragmentShader: /* glsl */ `
       uniform sampler2D uFloor;
       uniform mat4 uStill;
-      uniform float uTurnY;
+      uniform float uBakedMix;
       varying vec3 vRay;
       ${DITHER}
       const vec2 STILL = vec2(1200.0, 630.0);
       const float PAD = 120.0; // the map continues this many pixels past the still
       const float WALL_Z = -4.2;
       void main() {
-        float tWall = (WALL_Z - cameraPosition.z) / vRay.z;
-        float t = tWall;
-        float isFloor = 0.0;
-        if (vRay.y < 0.0) {
-          float tFloor = -cameraPosition.y / vRay.y;
-          if (tFloor < tWall) {
-            t = tFloor;
-            isFloor = 1.0;
-          }
-        }
-        vec3 hit = cameraPosition + vRay * t;
-        // Rotate floor shadow lookup with the turntable, fading smoothly to 0 before the stationary back wall
-        float rotMask = isFloor * smoothstep(WALL_Z, WALL_Z + 1.8, hit.z);
-        float a = uTurnY * rotMask;
-        float c = cos(a), s = sin(a);
-        vec3 rotHit = vec3(c * hit.x - s * hit.z, hit.y, s * hit.x + c * hit.z);
-        vec4 clip = uStill * vec4(rotHit, 1.0);
+        float t = (WALL_Z - cameraPosition.z) / vRay.z;
+        if (vRay.y < 0.0) t = min(t, -cameraPosition.y / vRay.y);
+        vec4 clip = uStill * vec4(cameraPosition + vRay * t, 1.0);
         vec2 pixel = clip.xy / clip.w * 0.5 * STILL; // from the still's centre
-        gl_FragColor = vec4(texture2D(uFloor, pixel / (STILL + 2.0 * PAD) + 0.5).rgb + dither(), 1.0);
+        vec2 uv = pixel / (STILL + 2.0 * PAD) + 0.5;
+        vec3 baked = texture2D(uFloor, uv).rgb;
+        vec3 clean = texture2D(uFloor, vec2(0.06, clamp(uv.y, 0.02, 0.98))).rgb;
+        gl_FragColor = vec4(mix(clean, baked, uBakedMix) + dither(), 1.0);
       }
     `,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1;
+  mesh.renderOrder = -2;
   return { mesh, material };
 }
 
@@ -291,6 +280,35 @@ export function createBlenderChartComprehensionPlate(
   setFrame(FRAME_ASPECT);
   const still = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
 
+  // Fixed left studio key light casting real-time Gaussian-blurred VSM shadows of all 18 rods onto y = 0
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  keyLight.position.set(-7.5, 4.6, 1.2);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 2;
+  keyLight.shadow.camera.far = 20;
+  keyLight.shadow.camera.left = -4.2;
+  keyLight.shadow.camera.right = 4.2;
+  keyLight.shadow.camera.top = 4.2;
+  keyLight.shadow.camera.bottom = -4.2;
+  keyLight.shadow.radius = 6;
+  keyLight.shadow.blurSamples = 16;
+  keyLight.shadow.bias = -0.0008;
+  scene.add(keyLight);
+
+  const liveShadowMat = new THREE.ShadowMaterial({
+    opacity: 0.0,
+    depthWrite: false,
+    depthTest: true,
+  });
+  const liveShadowFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 18).rotateX(-Math.PI / 2),
+    liveShadowMat
+  );
+  liveShadowFloor.receiveShadow = true;
+  liveShadowFloor.renderOrder = -1;
+  scene.add(liveShadowFloor);
+
   const floor = createFloor(assets.floor, still);
   scene.add(floor.mesh);
   const model = assets.gltfScene.clone(true);
@@ -304,6 +322,7 @@ export function createBlenderChartComprehensionPlate(
   const edgeMat = createEdgeMaterial(assets.edges);
   const surfaceMat = createSurfaceMaterial();
   const rods = setMaterial('Rods', createRodMaterial(assets.rods, rodCount), 0);
+  rods.castShadow = true;
   const deckEdges = setMaterial('DeckEdges', edgeMat, 0);
   const deckRims = setMaterial('DeckRims', createRimMaterial(assets.edges), 1);
   const deckSurfaces = setMaterial('DeckSurfaces', surfaceMat, 2);
@@ -320,9 +339,8 @@ export function createBlenderChartComprehensionPlate(
     scene,
     camera,
     update({ pointerX, pointerY, hover }) {
-      const turnY = pointerX * 0.16;
+      const turnY = pointerX * 0.22;
       turntable.rotation.y = turnY;
-      floor.material.uniforms.uTurnY.value = turnY;
       edgeMat.uniforms.uTurnY.value = turnY;
       surfaceMat.uniforms.uTurnY.value = turnY;
 
@@ -330,9 +348,15 @@ export function createBlenderChartComprehensionPlate(
       orbit.set(rest.radius - hover * 0.45, rest.phi - pointerY * 0.07, 0);
       camera.position.setFromSpherical(orbit).add(TARGET);
       camera.lookAt(TARGET);
+
+      // Crossfade baked floor shadow -> real-time fixed-light VSM shadows of all 18 rods!
+      const turnBlend = THREE.MathUtils.smoothstep(Math.abs(turnY), 0.0, 0.08);
+      floor.material.uniforms.uBakedMix.value = 1.0 - turnBlend;
+      liveShadowMat.opacity = 0.22 * turnBlend;
     },
     resize: setFrame,
     dispose() {
+      liveShadowMat.dispose();
       disposeSceneResources(scene);
     },
   };

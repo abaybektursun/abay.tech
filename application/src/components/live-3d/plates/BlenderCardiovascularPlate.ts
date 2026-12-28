@@ -47,12 +47,12 @@ const DITHER = /* glsl */ `
   }
 `;
 
-/** The table with the glass's red light on it, rotating smoothly under the turning pulse tube. */
+/** The table with baked ruby caustic at rest, crossfading to clean unshadowed tabletop when turning. */
 function createTable(table: THREE.Texture, still: THREE.Matrix4) {
   const material = new THREE.ShaderMaterial({
     depthWrite: false,
     depthTest: false,
-    uniforms: { uTable: { value: table }, uStill: { value: still }, uTurnY: { value: 0.0 } },
+    uniforms: { uTable: { value: table }, uStill: { value: still }, uBakedMix: { value: 1.0 } },
     vertexShader: /* glsl */ `
       varying vec3 vRay;
       void main() {
@@ -64,24 +64,28 @@ function createTable(table: THREE.Texture, still: THREE.Matrix4) {
     fragmentShader: /* glsl */ `
       uniform sampler2D uTable;
       uniform mat4 uStill;
-      uniform float uTurnY;
+      uniform float uBakedMix;
       varying vec3 vRay;
       ${DITHER}
       const vec2 STILL = vec2(1200.0, 630.0);
       const float PAD = 120.0; // the map continues this many pixels past the still
       void main() {
         vec3 hit = cameraPosition - vRay * cameraPosition.y / vRay.y;
-        float c = cos(uTurnY), s = sin(uTurnY);
-        vec3 rotHit = vec3(c * hit.x - s * hit.z, hit.y, s * hit.x + c * hit.z);
-        vec4 clip = uStill * vec4(rotHit, 1.0);
+        vec4 clip = uStill * vec4(hit, 1.0);
         vec2 pixel = clip.xy / clip.w * 0.5 * STILL; // from the still's centre
-        gl_FragColor = vec4(texture2D(uTable, pixel / (STILL + 2.0 * PAD) + 0.5).rgb + dither(), 1.0);
+        vec2 uv = pixel / (STILL + 2.0 * PAD) + 0.5;
+        vec3 baked = texture2D(uTable, uv).rgb;
+        // Clean unshadowed studio tabletop interpolated from the shadow-free top & bottom edges
+        vec3 topCol = texture2D(uTable, vec2(clamp(uv.x, 0.02, 0.98), 0.94)).rgb;
+        vec3 botCol = texture2D(uTable, vec2(clamp(uv.x, 0.02, 0.98), 0.06)).rgb;
+        vec3 clean = mix(botCol, topCol, clamp(uv.y, 0.0, 1.0));
+        gl_FragColor = vec4(mix(clean, baked, uBakedMix) + dither(), 1.0);
       }
     `,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1;
+  mesh.renderOrder = -2;
   return { mesh, material };
 }
 
@@ -179,11 +183,43 @@ export function createBlenderCardiovascularPlate(
   setFrame(FRAME_ASPECT);
   const still = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
 
+  // Fixed upper-left studio softbox casting a silky ruby-tinted VSM shadow of the pulse tube onto y = 0
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  keyLight.position.set(-4.5, 7.2, -1.6);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 2;
+  keyLight.shadow.camera.far = 18;
+  keyLight.shadow.camera.left = -4.2;
+  keyLight.shadow.camera.right = 4.2;
+  keyLight.shadow.camera.top = 4.2;
+  keyLight.shadow.camera.bottom = -4.2;
+  keyLight.shadow.radius = 7;
+  keyLight.shadow.blurSamples = 16;
+  keyLight.shadow.bias = -0.0008;
+  scene.add(keyLight);
+
+  const liveShadowMat = new THREE.ShadowMaterial({
+    color: new THREE.Color(0x9b1c1c),
+    opacity: 0.0,
+    depthWrite: false,
+    depthTest: true,
+  });
+  const liveShadowTable = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 18).rotateX(-Math.PI / 2),
+    liveShadowMat
+  );
+  liveShadowTable.receiveShadow = true;
+  liveShadowTable.renderOrder = -1;
+  scene.add(liveShadowTable);
+
   const table = createTable(assets.table, still);
   scene.add(table.mesh);
   const model = assets.gltfScene.clone(true);
   const tube = model.getObjectByName('PulseTube') as THREE.Mesh;
   tube.material = createGlassMaterial(assets.tones);
+  tube.castShadow = true;
+  tube.renderOrder = 0;
 
   const turntable = new THREE.Group();
   turntable.add(tube);
@@ -197,17 +233,22 @@ export function createBlenderCardiovascularPlate(
     scene,
     camera,
     update({ pointerX, pointerY, hover }) {
-      const turnY = pointerX * 0.16;
+      const turnY = pointerX * 0.20;
       turntable.rotation.y = turnY;
-      table.material.uniforms.uTurnY.value = turnY;
 
       // Horizontally fixed camera, gentle vertical tilt + subtle zoom on hover
       orbit.set(rest.radius - hover * 0.55, rest.phi - pointerY * 0.08, 0);
       camera.position.setFromSpherical(orbit);
       camera.lookAt(scene.position);
+
+      // Crossfade baked caustic -> live fixed-light ruby-tinted VSM cast shadow
+      const turnBlend = THREE.MathUtils.smoothstep(Math.abs(turnY), 0.0, 0.08);
+      table.material.uniforms.uBakedMix.value = 1.0 - turnBlend;
+      liveShadowMat.opacity = 0.24 * turnBlend;
     },
     resize: setFrame,
     dispose() {
+      liveShadowMat.dispose();
       disposeSceneResources(scene);
     },
   };

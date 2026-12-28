@@ -82,20 +82,20 @@ function createWall() {
   return { mesh, material };
 }
 
-/** Round table: studio lighting grade stays fixed while glass shadow & caustics turn with the sculpture. */
+/** Round table: fixed studio lighting grade + baked rest shadow that fades cleanly to live fixed-light shadow. */
 function createTableMaterial(floorLight: THREE.Texture, stillViewProjection: THREE.Matrix4) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
       uFloorLight: { value: floorLight },
       uStill: { value: stillViewProjection },
-      uTurnY: { value: 0.0 },
+      uBakedMix: { value: 1.0 },
     },
     vertexShader: WORLD_VERTEX,
     fragmentShader: /* glsl */ `
       uniform sampler2D uFloorLight;
       uniform mat4 uStill;
-      uniform float uTurnY;
+      uniform float uBakedMix;
       varying vec3 vWorld;
       ${GRAIN}
       void main() {
@@ -108,14 +108,9 @@ function createTableMaterial(floorLight: THREE.Texture, stillViewProjection: THR
           + 0.0003*u*u - 0.0722*u*u*v + 0.0797*u*u*v*v
           - 0.0257*u*u*u + 0.0355*u*u*u*v - 0.0142*u*u*u*u;
 
-        // Rotate shadow/caustics lookup with the turntable so they track the turning glass ribbon
-        float ct = cos(uTurnY), st = sin(uTurnY);
-        vec3 rotWorld = vec3(ct * vWorld.x - st * vWorld.z, vWorld.y, st * vWorld.x + ct * vWorld.z);
-        vec4 clipRot = uStill * vec4(rotWorld, 1.0);
-        vec2 frameRot = clipRot.xy / clipRot.w * vec2(1.0, -1.0);
-        vec2 px = (frameRot * 0.5 + 0.5) * vec2(${FRAME.x}.0, ${FRAME.y}.0);
+        vec2 px = (frame * 0.5 + 0.5) * vec2(${FRAME.x}.0, ${FRAME.y}.0);
         vec2 light = texture2D(uFloorLight, vec2(px.x / ${FRAME.x}.0, 1.0 - (px.y - 430.0) / 200.0)).rg;
-        light *= step(430.0, px.y);
+        light *= step(430.0, px.y) * uBakedMix;
 
         vec3 col = tone + mix(vec3(0.0015, 0.0005, -0.0015), vec3(-0.0015, 0.0, 0.0015), smoothstep(-0.6, 0.9, u));
         col -= light.r * vec3(0.152, 0.148, 0.160);
@@ -381,9 +376,46 @@ export function createBlenderSteeringPlate(
   ribbon.geometry = ribbon.geometry.clone(); // the sorter rewrites the index
   const glassMat = createGlassMaterial(restRodStart.clone(), new THREE.Vector3(max.x, max.y, min.z));
   ribbon.material = glassMat;
+  ribbon.castShadow = true;
+  ribbon.renderOrder = 2;
   rod.material = createRodMaterial();
+  rod.castShadow = true;
+  rod.renderOrder = 1;
   const tableMat = createTableMaterial(assets.floorLight, stillViewProjection);
   table.material = tableMat;
+  table.renderOrder = -1;
+
+  // Fixed upper-left studio softbox casting a silky Gaussian-blurred VSM shadow onto the stationary table
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  keyLight.position.set(-5.6, 5.4, 1.2);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 2;
+  keyLight.shadow.camera.far = 16;
+  keyLight.shadow.camera.left = -3.2;
+  keyLight.shadow.camera.right = 3.2;
+  keyLight.shadow.camera.top = 3.2;
+  keyLight.shadow.camera.bottom = -3.2;
+  keyLight.shadow.radius = 11;
+  keyLight.shadow.blurSamples = 20;
+  keyLight.shadow.bias = -0.0008;
+  scene.add(keyLight);
+
+  const liveShadowMat = new THREE.ShadowMaterial({
+    opacity: 0.0,
+    depthWrite: false,
+    depthTest: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  const liveShadowTable = new THREE.Mesh(table.geometry, liveShadowMat);
+  liveShadowTable.position.copy(table.position);
+  liveShadowTable.rotation.copy(table.rotation);
+  liveShadowTable.scale.copy(table.scale);
+  liveShadowTable.receiveShadow = true;
+  liveShadowTable.renderOrder = 0;
+  table.parent?.add(liveShadowTable);
 
   // Mount ribbon + rod on a turntable pivot so the sculpture physically turns under fixed studio lights
   const turntable = new THREE.Group();
@@ -398,19 +430,23 @@ export function createBlenderSteeringPlate(
     scene,
     camera,
     update({ pointerX, pointerY, hover }) {
-      const turnY = pointerX * 0.24;
+      const turnY = pointerX * 0.28;
       turntable.rotation.y = turnY;
-      ribbon.rotation.set(pointerY * 0.04, 0, 0);
+      ribbon.rotation.set(pointerY * 0.05, 0, 0);
 
       // Keep camera horizontally fixed (stationary table & horizon!), gentle vertical tilt + dolly
       const radius = CAMERA_POSITION.z - hover * 0.55;
       camera.position.set(0, CAMERA_POSITION.y + pointerY * 0.24, radius);
       camera.lookAt(LOOK_TARGET);
 
-      // Keep refracted terracotta rod stain + table shadow/caustics locked to the turning sculpture
+      // Keep refracted terracotta rod stain locked to the turning sculpture
       (glassMat.uniforms.uRodStart.value as THREE.Vector3).copy(restRodStart).applyAxisAngle(yAxis, turnY);
       (glassMat.uniforms.uRodDir.value as THREE.Vector3).copy(restRodDir).applyAxisAngle(yAxis, turnY);
-      tableMat.uniforms.uTurnY.value = turnY;
+
+      // Crossfade from exact baked rest shadow -> true live VSM cast shadow from the fixed light
+      const turnBlend = THREE.MathUtils.smoothstep(Math.abs(turnY) + Math.abs(pointerY) * 0.05, 0.0, 0.06);
+      tableMat.uniforms.uBakedMix.value = 1.0 - turnBlend;
+      liveShadowMat.opacity = 0.16 * turnBlend;
 
       sortRibbon(camera);
     },
@@ -422,6 +458,7 @@ export function createBlenderSteeringPlate(
       );
     },
     dispose() {
+      liveShadowMat.dispose();
       disposeSceneResources(scene);
     },
   };

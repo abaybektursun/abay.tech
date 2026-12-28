@@ -115,7 +115,6 @@ export const SERIES_ASSIGNMENT: Record<string, string[]> = {
   'pr-1105-model-autopsy': ['model-autopsy', 'parameter-golf'],
   'pr-1420-model-autopsy': ['model-autopsy', 'parameter-golf'],
   'stacking-symbolic-memory': ['parameter-golf'],
-  'the-3-dollar-oracle': ['parameter-golf'],
 }
 
 export function groupBySeries(posts: Post[]): {
