@@ -126,9 +126,7 @@ class StudioEngineImpl {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
-    renderer.shadowMap.enabled = true;
-    // VSM uses separable Gaussian blur passes for silky-smooth softbox shadows with zero PCF texel crawling.
-    renderer.shadowMap.type = THREE.VSMShadowMap;
+    renderer.shadowMap.enabled = false;
     // Newer Three versions expose this knob; r160 uses the shared drawing-buffer size.
     if ('transmissionResolutionScale' in renderer) {
       (renderer as THREE.WebGLRenderer & { transmissionResolutionScale: number }).transmissionResolutionScale =

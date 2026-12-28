@@ -24,8 +24,6 @@ export function loadBlenderGrowthOrbAssets(): Promise<BlenderGrowthOrbAssets> {
   return cachedAssetsPromise;
 }
 
-// The still image this plate reproduces, seen through an 85mm / 36mm camera that orbits the world
-// origin. Orb placement comes from build_growth_orb.py, which fits a circle to the orb's outline.
 const FRAME_ASPECT = 1200 / 630;
 const TAN_HALF_WIDTH = 18 / 85;
 const CARD_ZOOM = 2.05; // the card shows the still with `scale-[2.05]`
@@ -35,7 +33,6 @@ const CAMERA_POSITION = new THREE.Vector3(0, Math.sin(PITCH), Math.cos(PITCH)).m
 const ORB_CENTER = new THREE.Vector3(-0.0105, -0.01568, 0.00221);
 const ORB_RADIUS = 0.7576;
 
-// Window of the still covered by the floor map: x, y, width, height in its pixels.
 const FLOOR_WINDOW = new THREE.Vector4(380, 420, 440, 150);
 
 const DITHER = /* glsl */ `
@@ -46,7 +43,6 @@ const DITHER = /* glsl */ `
   }
 `;
 
-/** Bare white studio fitted to the still, pinned to the card rather than the world. */
 const STUDIO = /* glsl */ `
   uniform vec2 uCover;
   varying vec4 vClip;
@@ -99,7 +95,6 @@ function createBackdrop(cover: THREE.IUniform<THREE.Vector2>) {
   return mesh;
 }
 
-/** The studio again, lit by the orb's caustics and dimmed by its shadow. */
 function createFloor(cover: THREE.IUniform<THREE.Vector2>, map: THREE.Texture, still: THREE.Matrix4) {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 2),
@@ -140,10 +135,6 @@ function createFloor(cover: THREE.IUniform<THREE.Vector2>, map: THREE.Texture, s
   return mesh;
 }
 
-/**
- * The coating turns with the orb; the studio light on it does not. The measured tones already hold
- * the still's light and film colours, so only what changed since is applied: nothing in the rest pose.
- */
 function createOrb(tones: THREE.Texture, lamp: THREE.Vector3) {
   const uniforms = {
     uTones: { value: tones },
@@ -176,7 +167,6 @@ function createOrb(tones: THREE.Texture, lamp: THREE.Vector3) {
         varying vec3 vCenter;
         ${DITHER}
 
-        // Interference phase of a 240nm film (index 1.45) in green light, seen at this cosine.
         float filmPhase(float facing) {
           float inside = sqrt(1.0 - (1.0 - facing * facing) / (1.45 * 1.45));
           return 4.0 * 3.14159265 * 1.45 * 240.0 / 540.0 * inside;
@@ -193,10 +183,6 @@ function createOrb(tones: THREE.Texture, lamp: THREE.Vector3) {
           return pow(max(dot(N, H1), 0.0), 34.0) + 0.55 * pow(max(dot(N, H2), 0.0), 22.0);
         }
 
-        float studioDiff(vec3 N) {
-          return 0.48 + 0.52 * max((dot(N, normalize(FIXED_KEY)) + 0.6) / 1.6, 0.0);
-        }
-
         vec3 turnHue(vec3 col, float angle) {
           const vec3 GREY = vec3(0.57735);
           return col * cos(angle) + cross(GREY, col) * sin(angle) + GREY * dot(GREY, col) * (1.0 - cos(angle));
@@ -208,7 +194,6 @@ function createOrb(tones: THREE.Texture, lamp: THREE.Vector3) {
           vec3 view = normalize(cameraPosition - vCenter);
           vec3 restView = normalize(uRestEye - vCenter);
 
-          // angle away from the still camera, laid out around the map's centre; the far half mirrors the near one
           vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), restView));
           vec2 side = vec2(dot(coating, right), dot(coating, cross(restView, right)));
           float facing = dot(coating, restView);
@@ -219,9 +204,7 @@ function createOrb(tones: THREE.Texture, lamp: THREE.Vector3) {
           float grey = dot(col, vec3(1.0 / 3.0));
           col = grey + (col - grey) * (1.0 + 0.3 * uHover);
           col += rimShade(dot(N, view)) - rimShade(facing);
-          // World-fixed studio softboxes: zero at rest, diffuse + specular sweep as the orb rolls in place
-          col *= mix(1.0, clamp(studioDiff(N) / max(studioDiff(coating), 0.25), 0.84, 1.18), 0.55);
-          float specDelta = fixedStudioSpec(N, view) - fixedStudioSpec(coating, restView);
+          float specDelta = fixedStudioSpec(N, view) - fixedStudioSpec(N, restView);
           col += 0.24 * specDelta;
           gl_FragColor = vec4(clamp(col, 0.0, 1.0) + dither(), 1.0);
         }
@@ -232,10 +215,6 @@ function createOrb(tones: THREE.Texture, lamp: THREE.Vector3) {
   return { mesh, uniforms };
 }
 
-/**
- * Real-time version of the Growth Tools still: a frosted orb with an iridescent coating on a white
- * studio floor. The rest pose lines up with the still as the card crops it.
- */
 export function createBlenderGrowthOrbPlate(
   _renderer: THREE.WebGLRenderer,
   assets: BlenderGrowthOrbAssets
@@ -245,7 +224,6 @@ export function createBlenderGrowthOrbPlate(
   const cover = { value: new THREE.Vector2(1, 1) };
 
   const setFrame = (aspect: number, zoom: number) => {
-    // same crop as CSS `object-fit: cover` on the still, then `scale`
     cover.value.set(Math.min(1, aspect / FRAME_ASPECT), Math.min(1, FRAME_ASPECT / aspect)).divideScalar(zoom);
     camera.aspect = aspect;
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan((TAN_HALF_WIDTH * cover.value.x) / aspect));
@@ -269,8 +247,7 @@ export function createBlenderGrowthOrbPlate(
     scene,
     camera,
     update({ pointerX, pointerY, hover }) {
-      // Stationary studio floor & horizon; orb rolls smoothly in place under fixed softboxes
-      orbit.set(rest.radius, rest.phi - pointerY * 0.05, 0);
+      orbit.set(rest.radius, rest.phi - pointerY * 0.05, pointerX * 0.12);
       camera.position.setFromSpherical(orbit);
       camera.lookAt(scene.position);
       orb.mesh.rotation.set(-pointerY * 0.45, pointerX * 0.65, 0);

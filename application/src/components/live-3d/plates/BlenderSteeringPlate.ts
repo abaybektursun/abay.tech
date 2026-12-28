@@ -39,9 +39,7 @@ const GRAIN = /* glsl */ `
 const WORLD_VERTEX = /* glsl */ `
   varying vec3 vWorld;
   centroid varying vec3 vNormal;
-  centroid varying vec3 vRestNormal;
   void main() {
-    vRestNormal = normal;
     vec4 world = modelMatrix * vec4(position, 1.0);
     vWorld = world.xyz;
     vNormal = mat3(modelMatrix) * normal;
@@ -82,35 +80,33 @@ function createWall() {
   return { mesh, material };
 }
 
-/** Round table: fixed studio lighting grade + baked rest shadow that fades cleanly to live fixed-light shadow. */
+/** Round table: grade, glass shadow and caustics live in still-frame space, pinned to the world. */
 function createTableMaterial(floorLight: THREE.Texture, stillViewProjection: THREE.Matrix4) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
       uFloorLight: { value: floorLight },
       uStill: { value: stillViewProjection },
-      uBakedMix: { value: 1.0 },
     },
     vertexShader: WORLD_VERTEX,
     fragmentShader: /* glsl */ `
       uniform sampler2D uFloorLight;
       uniform mat4 uStill;
-      uniform float uBakedMix;
       varying vec3 vWorld;
       ${GRAIN}
       void main() {
-        // Fixed studio lighting gradient on the stationary tabletop
-        vec4 clipFixed = uStill * vec4(vWorld, 1.0);
-        vec2 frame = clipFixed.xy / clipFixed.w * vec2(1.0, -1.0);
+        vec4 clip = uStill * vec4(vWorld, 1.0);
+        vec2 frame = clip.xy / clip.w * vec2(1.0, -1.0);
         float u = clamp(frame.x, -1.0, 1.0), v = clamp(frame.y, 0.18, 1.0);
         float tone = 0.9608 - 0.0586*v - 0.0193*v*v - 0.0350*v*v*v
           - 0.0483*u - 0.0120*u*v + 0.0151*u*v*v - 0.0117*u*v*v*v
           + 0.0003*u*u - 0.0722*u*u*v + 0.0797*u*u*v*v
           - 0.0257*u*u*u + 0.0355*u*u*u*v - 0.0142*u*u*u*u;
 
+        // floor map covers rows 430..630 of the still
         vec2 px = (frame * 0.5 + 0.5) * vec2(${FRAME.x}.0, ${FRAME.y}.0);
         vec2 light = texture2D(uFloorLight, vec2(px.x / ${FRAME.x}.0, 1.0 - (px.y - 430.0) / 200.0)).rg;
-        light *= step(430.0, px.y) * uBakedMix;
+        light *= step(430.0, px.y);
 
         vec3 col = tone + mix(vec3(0.0015, 0.0005, -0.0015), vec3(-0.0015, 0.0, 0.0015), smoothstep(-0.6, 0.9, u));
         col -= light.r * vec3(0.152, 0.148, 0.160);
@@ -121,28 +117,21 @@ function createTableMaterial(floorLight: THREE.Texture, stillViewProjection: THR
   });
 }
 
-/** Anodised terracotta: dark upper edge, bright ridge, shaded underside + fixed-light turntable shading. */
+/** Anodised terracotta: dark upper edge, bright ridge, shaded underside. */
 function createRodMaterial() {
   return new THREE.ShaderMaterial({
     vertexShader: WORLD_VERTEX,
     fragmentShader: /* glsl */ `
       varying vec3 vWorld;
       centroid varying vec3 vNormal;
-      centroid varying vec3 vRestNormal;
-      const vec3 FIXED_KEY = vec3(-0.56, 0.74, 0.37);
-      float studioDiff(vec3 N) {
-        return 0.45 + 0.55 * max((dot(N, normalize(FIXED_KEY)) + 0.6) / 1.6, 0.0);
-      }
       void main() {
         vec3 N = normalize(vNormal);
-        vec3 Nrest = normalize(vRestNormal);
         vec3 V = normalize(cameraPosition - vWorld);
         float h = clamp(N.y, -1.0, 1.0); // -1 underside .. +1 top
         vec3 col = mix(vec3(0.64, 0.29, 0.24), vec3(0.70, 0.28, 0.225), smoothstep(-0.9, 0.1, h));
         col = mix(col, vec3(0.44, 0.115, 0.085), smoothstep(0.35, 0.95, h));
         col += vec3(0.16, 0.19, 0.18) * exp(-pow((h - 0.18) / 0.26, 2.0));
         col += vec3(0.10, 0.08, 0.07) * pow(1.0 - max(dot(N, V), 0.0), 4.0);
-        col *= clamp(studioDiff(N) / max(studioDiff(Nrest), 0.25), 0.80, 1.22);
         // the dark glass rims reflect in the metal where the rod passes them
         float rims = exp(-pow((vWorld.x - 0.558) / 0.022, 2.0)) + 0.55 * exp(-pow((vWorld.x + 0.545) / 0.03, 2.0));
         gl_FragColor = vec4(col * (1.0 - 0.6 * rims), 1.0);
@@ -169,13 +158,11 @@ function createGlassMaterial(rodStart: THREE.Vector3, rodEnd: THREE.Vector3) {
       varying vec2 vTone;
       varying vec3 vWorld;
       centroid varying vec3 vNormal;
-      centroid varying vec3 vRestNormal;
       varying vec3 vLocal;
       void main() {
         vSurface = uv;
         vTone = uv1;
         vLocal = position;
-        vRestNormal = normal;
         vec4 world = modelMatrix * vec4(position, 1.0);
         vWorld = world.xyz;
         vNormal = mat3(modelMatrix) * normal;
@@ -190,7 +177,6 @@ function createGlassMaterial(rodStart: THREE.Vector3, rodEnd: THREE.Vector3) {
       varying vec2 vTone;
       varying vec3 vWorld;
       centroid varying vec3 vNormal;
-      centroid varying vec3 vRestNormal;
       varying vec3 vLocal;
       ${GRAIN}
 
@@ -201,10 +187,6 @@ function createGlassMaterial(rodStart: THREE.Vector3, rodEnd: THREE.Vector3) {
         vec3 H1 = normalize(view + normalize(FIXED_KEY));
         vec3 H2 = normalize(view + normalize(FIXED_RIM));
         return pow(max(abs(dot(N, H1)), 0.0), power) + 0.55 * pow(max(abs(dot(N, H2)), 0.0), power * 0.75);
-      }
-
-      float studioDiff(vec3 N) {
-        return 0.48 + 0.52 * max((abs(dot(N, normalize(FIXED_KEY))) + 0.4) / 1.4, 0.0);
       }
 
       vec3 glassTint(float tone) {
@@ -235,11 +217,9 @@ function createGlassMaterial(rodStart: THREE.Vector3, rodEnd: THREE.Vector3) {
           float bevel = smoothstep(0.35, 1.0, abs(across - 0.5) * 2.0);
           float tone = min(rimTone + 0.13 + 0.30 * bevel * smoothstep(0.45, 0.8, facing), 0.88);
           tone = mix(tone, 0.975, 0.8 * smoothstep(0.80, 0.96, outer));
-          // World-fixed softbox glint sweeping along the polished glass rim as the sculpture turns (0 at rest)
-          vec3 Nrest = normalize(vRestNormal);
-          vec3 restView = normalize(uRestEye - vLocal);
-          float rimSpec = fixedStudioSpec(N, -ray, 48.0) - fixedStudioSpec(Nrest, restView, 48.0);
-          tone = clamp(tone + 0.24 * rimSpec, 0.0, 0.99);
+          vec3 restView = normalize(uRestEye - vWorld);
+          float rimSpec = fixedStudioSpec(N, -ray, 48.0) - fixedStudioSpec(N, restView, 48.0);
+          tone = clamp(tone + 0.28 * rimSpec, 0.0, 0.99);
           col = glassTint(tone);
           alpha = 0.97;
         } else {
@@ -251,26 +231,19 @@ function createGlassMaterial(rodStart: THREE.Vector3, rodEnd: THREE.Vector3) {
           tone += 0.030 * (0.5 - across); // light falls off across the band
           tone -= 0.05 * pow(1.0 - facing, 3.0);
           tone -= 0.040 * exp(-pow((across - 0.82) / 0.030, 2.0)); // the back edge seen through the band
-          // World-fixed studio softboxes: diffuse wrap + specular sweep as the ribbon turns (0 at rest)
-          vec3 Nrest = normalize(vRestNormal);
-          vec3 restView = normalize(uRestEye - vLocal);
-          float diffRatio = clamp(studioDiff(N) / max(studioDiff(Nrest), 0.25), 0.84, 1.16);
-          tone *= mix(1.0, diffRatio, 0.65);
-          float faceSpec = fixedStudioSpec(N, -ray, 16.0) - fixedStudioSpec(Nrest, restView, 16.0);
-          tone += 0.18 * faceSpec;
+          vec3 restView = normalize(uRestEye - vWorld);
+          float faceSpec = fixedStudioSpec(N, -ray, 16.0) - fixedStudioSpec(N, restView, 16.0);
+          tone += 0.22 * faceSpec;
           float grain = hash(floor(vLocal.xy * 230.0) + floor(vLocal.z * 230.0) * 17.0) - 0.5;
           tone += grain * 0.018;
 
           // light trapped behind the bevel, then the rim itself refracted into the face
           tone += 0.05 * smoothstep(0.03, 0.06, edge) * (1.0 - smoothstep(0.06, 0.20, edge));
-          // the far rim refracts into the face as a thin line; the near one only where its own
-          // surface is foreshortened
           vec3 width = normalize(dFdx(across) * dFdx(vWorld) + dFdy(across) * dFdy(vWorld));
           float hidden = 1.0 - smoothstep(0.35, 0.85, abs(dot(width, ray)));
           float line = 1.0 - smoothstep(0.022, 0.022 + max(aa, 0.03), 1.0 - across);
           line = max(line, hidden * (1.0 - smoothstep(0.025, 0.025 + max(aa, 0.03), across)));
           col = glassTint(mix(min(tone, 0.985), min(rimTone + 0.13, 0.84), line));
-          // the front bands diffuse what is behind them completely, the back ones only partly
           alpha = mix(mix(0.86, 0.975, smoothstep(-0.35, 0.15, vLocal.z)), 0.97, line);
 
           // the rod behind frosted glass: the further behind, the wider and fainter it spreads
@@ -334,8 +307,7 @@ function createDepthSorter(mesh: THREE.Mesh) {
 
 /**
  * Real-time version of the "Steering Along a Curve" still: an entangled frosted-glass ribbon
- * around a terracotta rod. Geometry and floor light come from build_steering.py (Blender),
- * which works in the pixel space of the still, so the rest pose lines up with it.
+ * around a terracotta rod.
  */
 export function createBlenderSteeringPlate(
   _renderer: THREE.WebGLRenderer,
@@ -345,7 +317,6 @@ export function createBlenderSteeringPlate(
   const camera = new THREE.PerspectiveCamera(1, FRAME_ASPECT, 0.5, 60);
 
   const setFrame = (aspect: number) => {
-    // same crop as CSS `object-fit: cover` on the still
     const halfWidth = TAN_HALF_WIDTH * Math.min(1, aspect / FRAME_ASPECT);
     camera.aspect = aspect;
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfWidth / aspect));
@@ -368,86 +339,31 @@ export function createBlenderSteeringPlate(
   const rod = model.getObjectByName('SteeringRod') as THREE.Mesh;
   const table = model.getObjectByName('StudioTabletop') as THREE.Mesh;
 
-  // The rod is straight, rising to the right and away, so its end points are box corners.
   const { min, max } = new THREE.Box3().setFromObject(rod);
-  const restRodStart = new THREE.Vector3(min.x, min.y, max.z);
-  const restRodDir = new THREE.Vector3(max.x, max.y, min.z).sub(restRodStart).normalize();
 
   ribbon.geometry = ribbon.geometry.clone(); // the sorter rewrites the index
-  const glassMat = createGlassMaterial(restRodStart.clone(), new THREE.Vector3(max.x, max.y, min.z));
-  ribbon.material = glassMat;
-  ribbon.castShadow = true;
-  ribbon.renderOrder = 2;
+  ribbon.material = createGlassMaterial(
+    new THREE.Vector3(min.x, min.y, max.z),
+    new THREE.Vector3(max.x, max.y, min.z)
+  );
   rod.material = createRodMaterial();
-  rod.castShadow = true;
-  rod.renderOrder = 1;
-  const tableMat = createTableMaterial(assets.floorLight, stillViewProjection);
-  table.material = tableMat;
-  table.renderOrder = -1;
-
-  // Fixed upper-left studio softbox casting a silky Gaussian-blurred VSM shadow onto the stationary table
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
-  keyLight.position.set(-5.6, 5.4, 1.2);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  keyLight.shadow.camera.near = 2;
-  keyLight.shadow.camera.far = 16;
-  keyLight.shadow.camera.left = -3.2;
-  keyLight.shadow.camera.right = 3.2;
-  keyLight.shadow.camera.top = 3.2;
-  keyLight.shadow.camera.bottom = -3.2;
-  keyLight.shadow.radius = 11;
-  keyLight.shadow.blurSamples = 20;
-  keyLight.shadow.bias = -0.0008;
-  scene.add(keyLight);
-
-  const liveShadowMat = new THREE.ShadowMaterial({
-    opacity: 0.0,
-    depthWrite: false,
-    depthTest: true,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-  });
-  const liveShadowTable = new THREE.Mesh(table.geometry, liveShadowMat);
-  liveShadowTable.position.copy(table.position);
-  liveShadowTable.rotation.copy(table.rotation);
-  liveShadowTable.scale.copy(table.scale);
-  liveShadowTable.receiveShadow = true;
-  liveShadowTable.renderOrder = 0;
-  table.parent?.add(liveShadowTable);
-
-  // Mount ribbon + rod on a turntable pivot so the sculpture physically turns under fixed studio lights
-  const turntable = new THREE.Group();
-  model.add(turntable);
-  turntable.add(ribbon);
-  turntable.add(rod);
+  table.material = createTableMaterial(assets.floorLight, stillViewProjection);
 
   const sortRibbon = createDepthSorter(ribbon);
-  const yAxis = new THREE.Vector3(0, 1, 0);
 
   return {
     scene,
     camera,
     update({ pointerX, pointerY, hover }) {
-      const turnY = pointerX * 0.28;
-      turntable.rotation.y = turnY;
-      ribbon.rotation.set(pointerY * 0.05, 0, 0);
-
-      // Keep camera horizontally fixed (stationary table & horizon!), gentle vertical tilt + dolly
-      const radius = CAMERA_POSITION.z - hover * 0.55;
-      camera.position.set(0, CAMERA_POSITION.y + pointerY * 0.24, radius);
+      const yaw = pointerX * 0.28;
+      const radius = CAMERA_POSITION.z - hover * 0.65;
+      camera.position.set(
+        Math.sin(yaw) * radius,
+        CAMERA_POSITION.y + pointerY * 0.26,
+        Math.cos(yaw) * radius
+      );
       camera.lookAt(LOOK_TARGET);
-
-      // Keep refracted terracotta rod stain locked to the turning sculpture
-      (glassMat.uniforms.uRodStart.value as THREE.Vector3).copy(restRodStart).applyAxisAngle(yAxis, turnY);
-      (glassMat.uniforms.uRodDir.value as THREE.Vector3).copy(restRodDir).applyAxisAngle(yAxis, turnY);
-
-      // Crossfade from exact baked rest shadow -> true live VSM cast shadow from the fixed light
-      const turnBlend = THREE.MathUtils.smoothstep(Math.abs(turnY) + Math.abs(pointerY) * 0.05, 0.0, 0.06);
-      tableMat.uniforms.uBakedMix.value = 1.0 - turnBlend;
-      liveShadowMat.opacity = 0.16 * turnBlend;
-
+      ribbon.rotation.set(pointerY * 0.06, pointerX * 0.08, 0);
       sortRibbon(camera);
     },
     resize(aspect) {
@@ -458,7 +374,6 @@ export function createBlenderSteeringPlate(
       );
     },
     dispose() {
-      liveShadowMat.dispose();
       disposeSceneResources(scene);
     },
   };
