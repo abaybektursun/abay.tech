@@ -68,7 +68,7 @@ export function PostEyebrowWithProvenance({
           align="end"
           sideOffset={8}
           collisionPadding={16}
-          className="w-[calc(100vw-2rem)] sm:w-80 rounded-xl border-black/[0.08] bg-white p-4 font-sans normal-case tracking-normal text-[13px] leading-relaxed text-[#575652] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.14)]"
+          className="max-h-[var(--radix-popover-content-available-height)] overflow-y-auto w-[calc(100vw-2rem)] sm:w-80 rounded-xl border-black/[0.08] bg-white p-4 font-sans normal-case tracking-normal text-[13px] leading-relaxed text-[#575652] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.14)]"
         >
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#666560]">
             How this was made

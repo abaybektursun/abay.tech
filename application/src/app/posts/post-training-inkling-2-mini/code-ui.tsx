@@ -1,86 +1,58 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import { useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { EditorialFrame } from '@/components/editorial'
+import { cn } from '@/lib/utils'
+import { Tab } from './tab'
 
-// ─── Python / Triton Syntax Tokenizer (pure JSX, zero dangerouslySetInnerHTML) ───
+// ─── Python and Triton syntax colours ────────────────────────────────
 
-const PY_KEYWORDS = new Set([
-  'for',
-  'in',
-  'if',
-  'else',
-  'elif',
-  'return',
-  'def',
-  'and',
-  'or',
-  'not',
-  'None',
-  'True',
-  'False',
-  'import',
-  'from',
-  'while',
-  'with',
-  'as',
-])
+/** Capture groups, in order: comment, string, number, keyword, function call. */
+const TOKEN =
+  /(#.*)|("[^"]*"|'[^']*')|\b(\d+(?:\.\d+)?(?:e-?\d+)?)\b|\b(and|as|def|elif|else|False|for|from|if|import|in|None|not|or|return|True|while|with)\b|([A-Za-z_]\w*)(?=\()/
 
-const TOKEN_RE =
-  /(#.*$)|("[^"]*"|'[^']*')|(\b\d+(?:\.\d+)?(?:e-?\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)(\s*\()?|([^#"'\sA-Za-z_0-9]+|\s+)/g
+const TOKEN_COLORS = [
+  'italic text-[#5F5E59]',
+  'text-[#166534]',
+  'text-[#9A3412]',
+  'font-medium text-[#1D4ED8]',
+  'text-[#0E4F6E]',
+]
 
-export function highlightPython(src: string): React.ReactNode[] {
-  const out: React.ReactNode[] = []
-  TOKEN_RE.lastIndex = 0
-  let m: RegExpExecArray | null
-  let key = 0
-
-  while ((m = TOKEN_RE.exec(src)) !== null) {
-    if (m[1]) {
-      out.push(
-        <span key={key++} className="text-[#8E8D87] italic">
-          {m[1]}
-        </span>
-      )
-    } else if (m[2]) {
-      out.push(
-        <span key={key++} className="text-[#166534]">
-          {m[2]}
-        </span>
-      )
-    } else if (m[3]) {
-      out.push(
-        <span key={key++} className="text-[#9A3412]">
-          {m[3]}
-        </span>
-      )
-    } else if (m[4]) {
-      const ident = m[4]
-      const paren = m[5] ?? ''
-      if (PY_KEYWORDS.has(ident)) {
-        out.push(
-          <span key={key++} className="text-[#1D4ED8] font-medium">
-            {ident}
-          </span>
-        )
-        if (paren) out.push(<React.Fragment key={key++}>{paren}</React.Fragment>)
-      } else if (paren) {
-        out.push(
-          <span key={key++} className="text-[#0E4F6E]">
-            {ident}
-          </span>
-        )
-        out.push(<React.Fragment key={key++}>{paren}</React.Fragment>)
-      } else {
-        out.push(<React.Fragment key={key++}>{ident}</React.Fragment>)
-      }
-    } else if (m[6]) {
-      out.push(<React.Fragment key={key++}>{m[6]}</React.Fragment>)
-    }
-  }
-  return out
+/** `split` keeps every character: plain text sits at each sixth index, with the five capture groups between. */
+export function highlightPython(source: string) {
+  return source.split(TOKEN).map((part, i) =>
+    part && i % 6 ? (
+      <span key={i} className={TOKEN_COLORS[(i % 6) - 1]}>
+        {part}
+      </span>
+    ) : (
+      part
+    )
+  )
 }
 
-// ─── Verbatim Two-Pass Jensen-Shannon Divergence Kernel Card ─────────
+/**
+ * One line of code. The gutter stays in place while the code scrolls sideways, and the code fades
+ * out at both edges instead of being cut mid-word. Both edges take the background of the line.
+ */
+function CodeLine({ gutter, className, children, ...props }: ComponentProps<'div'> & { gutter: ReactNode }) {
+  return (
+    <div className={cn('flex bg-white', className)} {...props}>
+      <span className="sticky left-0 z-10 flex shrink-0 select-none items-center bg-inherit text-right text-[11px] tabular-nums text-[#5F5E59] [mask-image:linear-gradient(to_left,transparent,#000_10px)]">
+        {gutter}
+      </span>
+      <span className="whitespace-pre">{children}</span>
+      <span className="sticky right-0 ml-auto w-10 shrink-0 bg-inherit [mask-image:linear-gradient(to_left,#000,transparent)]" />
+    </div>
+  )
+}
+
+const CODE_HEADER = 'border-b border-black/[0.08] bg-[#F7F7F5] px-4 py-2.5 font-mono leading-[1.6]'
+const CODE_SCROLLER = 'overflow-auto overscroll-x-contain focus-visible:outline-offset-[-2px]'
+const CODE_LINES = 'w-max min-w-full font-mono text-[12px] leading-[1.65] text-neutral-900'
+
+// ─── Two-pass Jensen-Shannon divergence kernel ───────────────────────
 
 const JSD_LINES = [
   'ls = xs - lse_s',
@@ -104,58 +76,50 @@ const JSD_LINES = [
 
 export function JsdKernelCard() {
   return (
-    <div className="my-8 border border-neutral-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#F7F7F5] border-b border-neutral-200 font-mono text-[11.5px]">
-        <span className="text-neutral-900 font-medium">distillation_divergences.py</span>
-        <span className="text-[#575652]">
-          _jsd_fwd_kernel · Pass 2 · 0 B spill · 5.79× vs eager · 1.42× vs compile
-        </span>
+    <EditorialFrame>
+      <div className={cn(CODE_HEADER, 'text-[11.5px] text-[#575652]')}>
+        <div className="font-medium text-neutral-950">distillation_divergences.py</div>
+        _jsd_fwd_kernel · Pass 2 · 0&nbsp;B spill&nbsp;· 5.79×&nbsp;vs&nbsp;eager&nbsp;· 1.42×&nbsp;vs&nbsp;compile
       </div>
-      <div className="overflow-x-auto bg-white py-3">
-        <pre className="font-mono text-[12px] leading-[1.65] text-neutral-900">
+      <div tabIndex={0} role="region" aria-label="Kernel source" className={cn(CODE_SCROLLER, 'py-3')}>
+        <div className={CODE_LINES}>
           {JSD_LINES.map((line, i) => (
-            <div key={i} className="flex px-4 hover:bg-[#FAF9F6]">
-              <span className="w-7 shrink-0 select-none text-right pr-3 text-[#A8A7A1] tabular-nums">
-                {i + 1}
-              </span>
-              <span className="whitespace-pre">{line ? highlightPython(line) : ' '}</span>
-            </div>
+            <CodeLine
+              key={i}
+              gutter={<span className="w-10 pr-3">{i + 1}</span>}
+              className="hover:bg-[#F7F7F5]"
+            >
+              {highlightPython(line)}
+            </CodeLine>
           ))}
-        </pre>
+        </div>
       </div>
-    </div>
+    </EditorialFrame>
   )
 }
 
-// ─── Upgraded Editorial Verbatim Diff Viewer ─────────────────────────
+// ─── Verbatim diffs with numbered notes ──────────────────────────────
 
-interface DiffNote {
-  at: number
-  lines: [number, number][] | null
-  title: string
-  body: string
-  extra?: string
-}
-
-interface DiffOp {
+interface KernelDiff {
   id: string
   tab: string
-  verdict: 'PROMOTE' | 'HOLD'
+  verdict: 'Promoted' | 'Held'
   verdictText: string
   shape: string
   oldFile: string
   newFile: string
-  notes: DiffNote[]
+  /** `at` is the diff line that carries the note's number; `lines` are the ranges it highlights. */
+  notes: { at: number; lines: [number, number][]; title: string; body: string; extra?: string }[]
   diff: string[]
 }
 
-const KERNEL_DIFFS: DiffOp[] = [
+const KERNEL_DIFFS: KernelDiff[] = [
   {
     id: 'glm5',
     tab: 'GLM-5 DSA Indexer',
-    verdict: 'PROMOTE',
+    verdict: 'Promoted',
     verdictText: '1.53× vs Neon · 8.57× vs torch.compile',
-    shape: 'Q=2048, P=1024, H=32, D=128 · BF16 in, FP32 out · Forward',
+    shape: 'Q=2048, P=1024, H=32, D=128\u00a0· BF16 in, FP32 out\u00a0· Forward',
     oldFile: 'op5_glm5_dsa_indexer_scores_neon.py',
     newFile: 'op5_glm5_dsa_indexer_scores_winner.py',
     notes: [
@@ -170,15 +134,15 @@ const KERNEL_DIFFS: DiffOp[] = [
         at: 24,
         lines: [[24, 41]],
         title: 'One pass over the head dimension',
-        body: 'Drops the inner d0 loop: one 128-wide tile covers D = 128, with evict_first L2 hints on pool_keys.',
-        extra: 'Shipped version adds a D <= 128 guard.',
+        body: 'Drops the inner d0 loop: one 128-wide tile covers D\u00a0=\u00a0128, with evict_first L2 hints on pool_keys.',
+        extra: 'Shipped version adds a D\u00a0<=\u00a0128 guard.',
       },
       {
         at: 60,
         lines: [[60, 64]],
         title: 'Wider tiles',
         body: 'BLOCK_P and BLOCK_D double from 64 to 128.',
-        extra: 'Hopper ptxas registers drop from 211 to 146 with 0 B spill.',
+        extra: 'Hopper ptxas registers drop from 211 to 146 with 0\u00a0B spill.',
       },
     ],
     diff: [
@@ -253,9 +217,9 @@ const KERNEL_DIFFS: DiffOp[] = [
   {
     id: 'mtp',
     tab: 'MTP Draft Acceptance',
-    verdict: 'PROMOTE',
+    verdict: 'Promoted',
     verdictText: '1.18× vs Fable 5.2 · 1.19× vs torch.compile',
-    shape: 'M=1024, V=131072 · BF16 logits · two-pass online softmax · Forward',
+    shape: 'M=1024, V=131072\u00a0· BF16 logits\u00a0· two-pass online softmax\u00a0· Forward',
     oldFile: 'op6_mtp_draft_acceptance_fable.py',
     newFile: 'op6_mtp_draft_acceptance_winner.py',
     notes: [
@@ -279,7 +243,7 @@ const KERNEL_DIFFS: DiffOp[] = [
           [43, 44],
         ],
         title: 'Argmax only on a new block max',
-        body: 'tl.argmax runs only if a block beats the running best; redundant tl.where masks are dropped since exp(-inf) = 0.',
+        body: 'tl.argmax runs only if a block beats the running best; redundant tl.where masks are dropped since exp(-inf)\u00a0=\u00a00.',
       },
       {
         at: 52,
@@ -288,7 +252,7 @@ const KERNEL_DIFFS: DiffOp[] = [
           [61, 62],
         ],
         title: '4× wider vocabulary tile',
-        body: 'BLOCK_V widens from 1024 to 4096 and num_stages increases from 2 to 3.',
+        body: 'BLOCK_V widens from 1024 to 4096 and num_stages increases from 2\u00a0to\u00a03.',
       },
     ],
     diff: [
@@ -362,9 +326,9 @@ const KERNEL_DIFFS: DiffOp[] = [
   {
     id: 'zaya',
     tab: 'Zaya QK + Value Shift',
-    verdict: 'HOLD',
+    verdict: 'Held',
     verdictText: '1.23× vs Neon · 0.87× vs torch.compile (held)',
-    shape: 'B=2, S=2048, Hq=16, Hkv=4, D=128 · BF16 · Forward + Backward',
+    shape: 'B=2, S=2048, Hq=16, Hkv=4, D=128\u00a0· BF16\u00a0· Forward + Backward',
     oldFile: 'op7_zaya_qk_cross_residual_vshift_neon.py',
     newFile: 'op7_zaya_qk_cross_residual_vshift_winner.py',
     notes: [
@@ -375,7 +339,7 @@ const KERNEL_DIFFS: DiffOp[] = [
           [13, 14],
         ],
         title: 'Channel tile 128 → 256',
-        body: 'BLOCK_C = 256 covers all VHALF = 256 channels in one tile for both forward and backward.',
+        body: 'BLOCK_C\u00a0=\u00a0256 covers all VHALF\u00a0=\u00a0256 channels in one tile for both forward and backward.',
       },
       {
         at: 22,
@@ -385,7 +349,11 @@ const KERNEL_DIFFS: DiffOp[] = [
       },
       {
         at: 25,
-        lines: null,
+        lines: [
+          [4, 5],
+          [13, 14],
+          [22, 23],
+        ],
         title: 'Three changed lines',
         body: 'Only host-side launch constants changed; no kernel body edited. Slower than torch.compile (0.148 ms vs 0.129 ms), so the promotion gate held it.',
       },
@@ -422,243 +390,184 @@ const KERNEL_DIFFS: DiffOp[] = [
   },
 ]
 
-interface ParsedLine {
-  kind: 'hunk' | 'add' | 'del' | 'ctx'
-  oldNum: string
-  newNum: string
-  sign: string
-  text: string
-  badge?: number
+/** Splits off each line's sign and counts old and new line numbers from the hunk headers. */
+function parseDiff(diff: string[]) {
+  let oldLine = 0
+  let newLine = 0
+  return diff.map((line) => {
+    const sign = line[0]
+    if (sign === '@') {
+      ;[oldLine, newLine] = line.match(/\d+(?=,)/g)!.map(Number)
+      return { sign, code: line }
+    }
+    return {
+      sign,
+      code: line.slice(1),
+      oldLine: sign === '+' ? undefined : oldLine++,
+      newLine: sign === '-' ? undefined : newLine++,
+    }
+  })
+}
+
+/** Background per line sign, at rest and while its note is active. */
+const LINE_COLORS: Record<string, [string, string]> = {
+  '+': ['bg-[#EAF6EE]', 'bg-[#CBE9D4]'],
+  '-': ['bg-[#FDEFEF]', 'bg-[#F9D6D6]'],
+  ' ': ['bg-white', 'bg-[#EDF2FE]'],
+  '@': ['bg-[#F7F7F5] text-[#575652]', ''],
+}
+
+function NoteNumber({ active, children }: { active: boolean; children: number }) {
+  return (
+    <span
+      className={cn(
+        'flex h-4 w-4 shrink-0 items-center justify-center rounded-full font-sans text-[10px] font-medium text-white transition-colors',
+        active ? 'bg-[#1D4ED8]' : 'bg-neutral-950'
+      )}
+    >
+      {children}
+    </span>
+  )
 }
 
 export function KernelDiffViewer() {
-  const [idx, setIdx] = useState(0)
-  const [activeNote, setActiveNote] = useState<number | null>(null)
-  const op = KERNEL_DIFFS[idx]
+  const [index, setIndex] = useState(0)
+  const [active, setActive] = useState<number | null>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const { id, verdictText, shape, oldFile, newFile, notes, diff } = KERNEL_DIFFS[index]
+  const isActive = (line: number) =>
+    active !== null && notes[active].lines.some(([from, to]) => line >= from && line <= to)
+  const count = (sign: string) => diff.filter((line) => line[0] === sign).length
 
-  const { parsed, adds, dels, badgeMap } = useMemo(() => {
-    let o = 0
-    let n = 0
-    let a = 0
-    let d = 0
-    const bMap = new Map<number, number>()
-    op.notes.forEach((nt, k) => {
-      if (nt.lines && nt.lines.length > 0) {
-        bMap.set(nt.lines[0][0], k + 1)
-      }
-    })
-
-    const rows: ParsedLine[] = op.diff.map((raw, lineIdx) => {
-      const ch = raw.charAt(0)
-      if (ch === '@') {
-        const m = /@@ -(\d+),?\d* \+(\d+)/.exec(raw)
-        if (m) {
-          o = Number(m[1])
-          n = Number(m[2])
-        }
-        return { kind: 'hunk', oldNum: '', newNum: '', sign: '', text: raw }
-      }
-      if (ch === '+') {
-        a++
-        return {
-          kind: 'add',
-          oldNum: '',
-          newNum: String(n++),
-          sign: '+',
-          text: raw.slice(1),
-          badge: bMap.get(lineIdx),
-        }
-      }
-      if (ch === '-') {
-        d++
-        return {
-          kind: 'del',
-          oldNum: String(o++),
-          newNum: '',
-          sign: '−',
-          text: raw.slice(1),
-          badge: bMap.get(lineIdx),
-        }
-      }
-      return {
-        kind: 'ctx',
-        oldNum: String(o++),
-        newNum: String(n++),
-        sign: ' ',
-        text: raw.slice(1),
-        badge: bMap.get(lineIdx),
-      }
-    })
-    return { parsed: rows, adds: a, dels: d, badgeMap: bMap }
-  }, [op])
-
-  function isLineHighlighted(lineIdx: number): boolean {
-    if (activeNote === null) return false
-    const ranges = op.notes[activeNote]?.lines
-    if (!ranges) return false
-    return ranges.some(([start, end]) => lineIdx >= start && lineIdx <= end)
+  function showNote(note: number) {
+    setActive(note)
+    const line = scroller.current!.querySelector<HTMLElement>(`[data-line="${notes[note].lines[0][0]}"]`)!
+    scroller.current!.scrollTo({ top: line.offsetTop - 40 })
+    scroller.current!.scrollIntoView({ block: 'nearest' })
   }
 
   return (
-    <div className="border border-neutral-200 bg-white">
-      {/* Crisp hairline tab strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-[#F7F7F5]">
-        <div className="flex flex-wrap" role="tablist">
-          {KERNEL_DIFFS.map((d, i) => {
-            const selected = i === idx
-            return (
-              <button
-                key={d.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => {
-                  setIdx(i)
-                  setActiveNote(null)
-                }}
-                className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-[12.5px] border-r border-neutral-200 transition-colors ${
-                  selected
-                    ? 'bg-white text-neutral-950 font-medium -mb-px border-b border-b-white'
-                    : 'text-[#575652] hover:text-neutral-950'
-                }`}
-              >
-                <span className="font-mono text-[10px] text-[#8E8D87]">{i + 1}</span>
-                <span>{d.tab}</span>
-                <span
-                  className={`font-mono text-[9.5px] uppercase tracking-[0.06em] px-1 py-0.5 ${
-                    d.verdict === 'PROMOTE'
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'bg-amber-50 text-amber-800'
-                  }`}
-                >
-                  {d.verdict}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        <span className="px-3.5 py-2 font-mono text-[11px] text-[#575652]">{op.verdictText}</span>
-      </div>
-
-      {/* File header + shape */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-neutral-200/80 bg-[#FCFCFB] font-mono text-[11px] text-[#666560]">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-          <span className="text-[#9F1239]">--- {op.oldFile}</span>
-          <span className="text-[#166534]">+++ {op.newFile}</span>
-        </div>
-        <div className="flex items-center gap-3 tabular-nums">
-          <span>
-            <span className="text-[#166534] font-medium">+{adds}</span>{' '}
-            <span className="text-[#9F1239] font-medium">−{dels}</span>
-          </span>
-        </div>
-      </div>
-
-      {/* Syntax-highlighted diff with old/new line gutters & annotation badges */}
-      <div className="max-h-[420px] overflow-auto bg-white py-2">
-        <div className="font-mono text-[11.5px] leading-[1.6] min-w-[620px]">
-          {parsed.map((row, lineIdx) => {
-            const hl = isLineHighlighted(lineIdx)
-            const rowBg =
-              row.kind === 'hunk'
-                ? 'bg-[#F7F7F5] text-[#666560] border-y border-neutral-200/70 my-1 py-0.5'
-                : row.kind === 'add'
-                  ? hl
-                    ? 'bg-emerald-100/90'
-                    : 'bg-emerald-50/70'
-                  : row.kind === 'del'
-                    ? hl
-                      ? 'bg-rose-100/90'
-                      : 'bg-rose-50/70'
-                    : hl
-                      ? 'bg-blue-50/40'
-                      : ''
-            return (
-              <div key={lineIdx} className={`flex items-baseline ${rowBg}`}>
-                {/* Annotation badge gutter */}
-                <span className="w-7 shrink-0 flex justify-center select-none">
-                  {row.badge ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActiveNote(activeNote === row.badge! - 1 ? null : row.badge! - 1)
-                      }
-                      className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[9.5px] font-medium transition-colors ${
-                        activeNote === row.badge - 1
-                          ? 'bg-blue-700 text-white'
-                          : 'bg-neutral-900 text-white hover:bg-blue-700'
-                      }`}
-                      title={`Jump to note ${row.badge}`}
-                    >
-                      {row.badge}
-                    </button>
-                  ) : null}
-                </span>
-                {/* Old line number */}
-                <span className="w-9 shrink-0 pr-2 text-right select-none text-[#A8A7A1] tabular-nums">
-                  {row.oldNum}
-                </span>
-                {/* New line number */}
-                <span className="w-9 shrink-0 pr-2 text-right select-none text-[#A8A7A1] tabular-nums border-r border-neutral-200/70">
-                  {row.newNum}
-                </span>
-                {/* Diff sign */}
-                <span
-                  className={`w-5 shrink-0 text-center select-none ${
-                    row.kind === 'add'
-                      ? 'text-[#166534] font-medium'
-                      : row.kind === 'del'
-                        ? 'text-[#9F1239] font-medium'
-                        : 'text-[#A8A7A1]'
-                  }`}
-                >
-                  {row.sign}
-                </span>
-                {/* Code content */}
-                <span className="pr-4 whitespace-pre text-neutral-900">
-                  {row.kind === 'hunk' ? row.text : highlightPython(row.text)}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Interactive numbered annotations */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 border-t border-neutral-200 bg-[#FCFCFB]">
-        {op.notes.map((nt, k) => {
-          const isActive = activeNote === k
-          return (
-            <div
-              key={k}
-              onMouseEnter={() => setActiveNote(k)}
-              onMouseLeave={() => setActiveNote(null)}
-              className={`p-3.5 text-[12.5px] leading-[1.55] transition-colors cursor-default ${
-                isActive ? 'bg-blue-50/50' : ''
-              }`}
-            >
-              <div className="flex items-center gap-2 mb-1">
-                <span
-                  className={`inline-flex items-center justify-center w-4 h-4 rounded-full font-mono text-[10px] font-medium ${
-                    isActive ? 'bg-blue-700 text-white' : 'bg-neutral-900 text-white'
-                  }`}
-                >
-                  {k + 1}
-                </span>
-                <span className="font-medium text-neutral-950">{nt.title}</span>
-              </div>
-              <p className="text-[#575652]">{nt.body}</p>
-              {nt.extra && (
-                <p className="mt-1 font-mono text-[11px] text-[#666560]">{nt.extra}</p>
+    <>
+      <div role="tablist" aria-label="Kernel" className="grid grid-cols-3 gap-x-4 md:flex md:gap-x-7">
+        {KERNEL_DIFFS.map(({ id, tab, verdict }, i) => (
+          <Tab
+            key={id}
+            selected={i === index}
+            onSelect={() => {
+              setIndex(i)
+              setActive(null)
+            }}
+          >
+            {tab}
+            <span
+              className={cn(
+                'text-[12px] font-normal',
+                verdict === 'Promoted' ? 'text-[#1D4ED8]' : 'text-[#9A3412]'
               )}
-            </div>
-          )
-        })}
+            >
+              {verdict}
+            </span>
+          </Tab>
+        ))}
+      </div>
+      <div className="my-3 flex flex-wrap justify-between gap-x-6 text-[13px] leading-[1.5] text-[#666560]">
+        <span className="text-neutral-950">{verdictText}</span>
+        <span className="text-balance">{shape}</span>
       </div>
 
-      <div className="px-4 py-2 border-t border-neutral-200/80 bg-[#F7F7F5] font-mono text-[10.5px] text-[#666560]">
-        {op.shape} · hover any note above to highlight its lines ({badgeMap.size > 0 ? 'numbered in gutter' : ''})
-      </div>
-    </div>
+      <EditorialFrame>
+        <div className={cn(CODE_HEADER, 'flex flex-wrap items-center justify-between gap-x-4 text-[11px] md:text-[11.5px]')}>
+          <div>
+            <div className="text-[#9F1239]">--- {oldFile}</div>
+            <div className="text-[#166534]">+++ {newFile}</div>
+          </div>
+          <div className="font-medium">
+            <span className="text-[#166534]">+{count('+')}</span>{' '}
+            <span className="text-[#9F1239]">−{count('-')}</span>
+          </div>
+        </div>
+
+        <div
+          key={id}
+          ref={scroller}
+          tabIndex={0}
+          role="region"
+          aria-label={`Diff of ${newFile}`}
+          className={cn(CODE_SCROLLER, 'relative max-h-[26rem] scroll-mt-24 motion-safe:scroll-smooth')}
+        >
+          <div className={CODE_LINES}>
+            {parseDiff(diff).map(({ sign, code, oldLine, newLine }, i) => {
+              const note = notes.findIndex(({ at }) => at === i)
+              return (
+                <CodeLine
+                  key={i}
+                  data-line={i}
+                  className={cn('transition-colors', LINE_COLORS[sign][isActive(i) ? 1 : 0])}
+                  gutter={
+                    <>
+                      <span className="flex w-7 justify-center">
+                        {note >= 0 && (
+                          <button
+                            type="button"
+                            aria-label={`Highlight the lines of note ${note + 1}`}
+                            aria-pressed={active === note}
+                            onClick={() => setActive(active === note ? null : note)}
+                          >
+                            <NoteNumber active={active === note}>{note + 1}</NoteNumber>
+                          </button>
+                        )}
+                      </span>
+                      <span className="w-7 pr-2 max-md:hidden">{oldLine}</span>
+                      <span className="w-7 pr-2 max-md:hidden">{newLine}</span>
+                      <span className="w-7 pr-2 md:hidden">{newLine ?? oldLine}</span>
+                      <span
+                        className={cn(
+                          'w-6 text-left text-[12px] font-medium',
+                          sign === '+' ? 'text-[#166534]' : 'text-[#9F1239]'
+                        )}
+                      >
+                        {sign === '@' ? '' : sign.replace('-', '−')}
+                      </span>
+                    </>
+                  }
+                >
+                  {sign === '@' ? code : highlightPython(code)}
+                </CodeLine>
+              )
+            })}
+            <div className="pointer-events-none sticky bottom-0 z-20 h-10 bg-gradient-to-t from-white" />
+          </div>
+        </div>
+
+        <div className="grid divide-black/[0.08] border-t border-black/[0.08] text-[13px] leading-[1.55] text-[#575652] max-md:divide-y md:grid-cols-3 md:divide-x">
+          {notes.map(({ title, body, extra }, i) => (
+            <button
+              key={title}
+              type="button"
+              onMouseEnter={() => setActive(i)}
+              onMouseLeave={() => setActive(null)}
+              onFocus={() => setActive(i)}
+              onBlur={() => setActive(null)}
+              onClick={() => showNote(i)}
+              className={cn(
+                'flex flex-col items-start p-4 text-left transition-colors focus-visible:outline-offset-[-2px]',
+                active === i && 'bg-[#F5F8FF]'
+              )}
+            >
+              <span className="flex gap-2 text-[14px] font-medium leading-5 tracking-[-0.01em] text-neutral-950">
+                <span className="flex h-5 items-center">
+                  <NoteNumber active={active === i}>{i + 1}</NoteNumber>
+                </span>
+                <span className="text-balance">{title}</span>
+              </span>
+              <span className="mt-1 block text-pretty">{body}</span>
+              {extra && (
+                <span className="mt-1.5 block text-pretty font-mono text-[11.5px] text-[#666560]">{extra}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      </EditorialFrame>
+    </>
   )
 }
