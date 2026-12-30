@@ -90,7 +90,7 @@ export default function PostTrainingInklingPage() {
 
       <Prose>
         <p>
-          Before this post-training competition, I had very little post-training experience. I have
+          Before this project, I had very little post-training experience. I have
           fine-tuned countless deep nets in the pre-LLM era, but never modern LLMs. So this was a
           great opportunity for me to get intimate with RL and post-training. I actually actively
           avoided it and focused on studying interpretability because my impression of RL was that
