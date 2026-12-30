@@ -140,7 +140,6 @@ const BUCKET_LIST: ListItem[] = [
       { text: 'Paraglide', completed: true },
       { text: 'Shoot from a rocket launcher', completed: false },
       { text: 'Wheelie a motorcycle', completed: true },
-      { text: 'Act in porn', completed: true },
     ],
   },
   {
