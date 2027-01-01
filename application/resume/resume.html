@@ -2,108 +2,468 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Abay Bektursun — Résumé</title>
+<title>Abay Bektursun — Resume</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   :root{
-    --paper:#fff; --ink:#16161a; --soft:#3d3d44; --muted:#85858e; --faint:#b6b6bd; --line:#e3e3e6;
-    --accent:#e2231a; --accentd:#c01c12;
-    --body:"Archivo", system-ui, sans-serif; --label:"Archivo", sans-serif;
+    --paper:#ffffff;
+    --ink:#141418;
+    --soft:#3a3a42;
+    --muted:#73737d;
+    --faint:#b2b2ba;
+    --line:#e5e5e8;
+    --rule-strong:#141418;
+    --accent:#e2231a;
+    --accentd:#c01c12;
+    --body:"Archivo", system-ui, -apple-system, sans-serif;
+    --mono:ui-monospace, "SF Mono", "SFMono-Regular", Menlo, monospace;
   }
   *{ margin:0; padding:0; box-sizing:border-box; }
-  @page{ size:A4; margin:0; }
+  @page{ size:letter; margin:0; }
   html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  body{ font-family:var(--body); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+  body{
+    font-family:var(--body);
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    font-feature-settings:"tnum" 1;
+  }
 
-  .page{ width:210mm; padding:15mm 20mm; margin:0 auto; }
-  .top{ display:flex; justify-content:space-between; align-items:baseline; }
-  .name{ font-size:23px; font-weight:700; letter-spacing:-.032em; }
-  .top-links{ display:flex; align-items:center; gap:7px; font-family:var(--label); font-size:8.6px; letter-spacing:.02em; }
-  .top-links a{ color:var(--muted); text-decoration:none; }
-  .top-links span{ color:var(--line); }
+  .page{
+    width:8.5in;
+    height:11in;
+    padding:0.46in 0.64in 0.42in;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+  }
 
-  .thesis{ font-size:13px; font-weight:500; line-height:1.4; letter-spacing:-.012em; color:var(--ink); white-space:nowrap; margin-top:12px; }
-  .thesis .ac{ color:var(--accentd); }
-  .thesis .err{ font-family:ui-monospace,"SF Mono","SFMono-Regular",Menlo,monospace; font-size:.86em; letter-spacing:-.01em; color:var(--ink); }
-  .rule{ height:2px; background:var(--accent); margin:13px 0 4px; }
+  /* Header */
+  .top{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:16px;
+  }
+  .name{
+    font-size:23.5px;
+    font-weight:700;
+    letter-spacing:-0.032em;
+    line-height:1.08;
+  }
+  .top-links{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    font-size:8.7px;
+    letter-spacing:0.015em;
+    color:var(--muted);
+  }
+  .top-links a{
+    color:var(--soft);
+    text-decoration:none;
+  }
+  .top-links .dot{
+    color:var(--faint);
+  }
 
-  .row{ display:grid; grid-template-columns:136px 1fr; gap:0 22px; padding:11px 0; border-bottom:1px solid var(--line); align-items:start; }
-  .row.featured{ padding:15px 0; }
-  .row.research{ padding:14px 0; }
-  .row.ctx{ padding:12px 0; }
-  .row.section-end{ border-bottom-color:#c7c7cc; }
-  .row:last-of-type{ border-bottom:0; }
-  .lc .lb{ font-family:var(--label); font-size:9px; letter-spacing:.078em; text-transform:uppercase; color:#141414; font-weight:600; line-height:1.45; }
-  .lc .lb.tight{ font-size:8.2px; letter-spacing:.05em; white-space:nowrap; }
-  .lc .yr{ font-family:var(--label); font-size:8.3px; letter-spacing:.015em; color:var(--muted); margin-top:5px; }
-  .rc .txt{ font-size:13.2px; line-height:1.5; color:var(--soft); max-width:68ch; }
-  .rc .txt b{ color:var(--ink); font-weight:600; }
-  .rc .lk{ display:inline-block; margin-top:7px; font-family:var(--label); font-size:8.1px; letter-spacing:.005em; color:var(--accentd); text-decoration:none; }
-  .rc .lk .ar{ color:var(--accentd); font-weight:500; margin-left:3px; }
-  .row.ctx .lc .lb{ color:var(--muted); }
-  .row.industry .lc .lb{ color:var(--ink); }
-  .row.industry .rc .txt{ color:var(--soft); }
-  .study-sub{ margin-top:4px; font-size:9.6px; line-height:1.4; color:var(--muted); }
+  .positioning{
+    margin-top:8px;
+    font-size:11.1px;
+    font-weight:400;
+    line-height:1.4;
+    letter-spacing:-0.008em;
+    color:var(--soft);
+    white-space:nowrap;
+  }
+  .positioning strong{
+    color:var(--ink);
+    font-weight:600;
+  }
+  .nw{ white-space:nowrap; }
 
-  .offline{ display:grid; grid-template-columns:136px 1fr; gap:0 22px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
-  .offline-label{ font-family:var(--label); font-size:8px; letter-spacing:.12em; text-transform:uppercase; color:var(--accentd); font-weight:600; }
-  .offline-line{ display:flex; align-items:center; gap:9px; font-family:var(--label); font-size:8.8px; }
-  .offline-line a{ color:var(--ink); text-decoration:none; }
-  .offline-line .ar{ color:var(--accentd); margin-left:3px; }
-  .offline-line .slash{ color:var(--faint); }
+  .rule{
+    height:2px;
+    background:var(--accent);
+    margin:10px 0 11px;
+  }
 
-  .foot{ margin-top:13px; margin-left:158px; font-family:var(--label); font-size:8.8px; color:var(--muted); }
-  .foot a{ color:var(--soft); text-decoration:none; }
-  .foot span{ color:var(--line); padding:0 9px; }
-  .foot .a{ color:var(--accent); padding:0; margin-left:3px; }
+  /* Section headers */
+  .sec-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    padding-bottom:4px;
+    border-bottom:1px solid var(--rule-strong);
+    margin-top:11px;
+  }
+  .sec-head.first{
+    margin-top:0;
+  }
+  .sec-title{
+    font-size:8.1px;
+    font-weight:700;
+    letter-spacing:0.135em;
+    text-transform:uppercase;
+    color:var(--accentd);
+  }
+
+  /* Rows */
+  .row{
+    display:grid;
+    grid-template-columns:150px 1fr;
+    gap:0 20px;
+    padding:7px 0;
+    border-bottom:1px solid var(--line);
+    align-items:start;
+  }
+  .row.last{
+    border-bottom:0;
+  }
+  .row.tight{
+    padding:6px 0;
+  }
+
+  .lc .org{
+    font-size:8.7px;
+    font-weight:700;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--ink);
+    line-height:1.32;
+  }
+  .lc .meta{
+    font-size:8.2px;
+    color:var(--muted);
+    margin-top:2.5px;
+    line-height:1.3;
+    letter-spacing:0.01em;
+  }
+
+  .rc .role-line{
+    font-size:10.8px;
+    font-weight:600;
+    color:var(--ink);
+    line-height:1.32;
+    letter-spacing:-0.01em;
+  }
+  .rc .role-line .tag{
+    font-weight:500;
+    color:var(--muted);
+    margin-left:6px;
+    font-size:9.6px;
+  }
+  .rc .txt{
+    margin-top:2.5px;
+    font-size:10.3px;
+    line-height:1.46;
+    color:var(--soft);
+  }
+  .rc .txt.solo{
+    margin-top:0;
+  }
+  .rc .txt b{
+    color:var(--ink);
+    font-weight:600;
+  }
+  .rc .txt code{
+    font-family:var(--mono);
+    font-size:0.89em;
+    font-weight:500;
+    color:var(--ink);
+    letter-spacing:-0.02em;
+  }
+
+  .links{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:12px;
+    margin-top:4px;
+  }
+  .lk{
+    display:inline-block;
+    font-size:8.2px;
+    font-weight:500;
+    letter-spacing:0.01em;
+    color:var(--accentd);
+    text-decoration:none;
+  }
+  .lk .ar{
+    margin-left:2px;
+    font-weight:500;
+  }
+
+  /* Bottom compact grid */
+  .meta-row{
+    display:grid;
+    grid-template-columns:150px 1fr;
+    gap:0 20px;
+    padding:6px 0;
+    border-bottom:1px solid var(--line);
+    align-items:baseline;
+  }
+  .meta-row.last{
+    border-bottom:0;
+    padding-bottom:0;
+  }
+  .meta-label{
+    font-size:8.1px;
+    font-weight:700;
+    letter-spacing:0.11em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .meta-label.accent{
+    color:var(--accentd);
+  }
+  .meta-val{
+    font-size:9.8px;
+    line-height:1.46;
+    color:var(--soft);
+  }
+  .meta-val b{
+    color:var(--ink);
+    font-weight:600;
+  }
+  .meta-val .line2{
+    margin-top:2px;
+    color:var(--soft);
+  }
+  .meta-val .edu-sub{
+    margin-top:2px;
+    font-size:9.2px;
+    color:var(--muted);
+  }
+  .meta-val a{
+    color:var(--ink);
+    text-decoration:none;
+    font-weight:500;
+  }
+  .meta-val .ar{
+    color:var(--accentd);
+    margin-left:2px;
+  }
+  .meta-val .sep{
+    color:var(--faint);
+    margin:0 7px;
+  }
 </style>
 </head>
 <body>
   <div class="page">
-    <div class="top"><div class="name">Abay Bektursun</div><div class="top-links"><a href="mailto:ab@abay.tech">ab@abay.tech</a><span>·</span><a href="https://abay.tech">abay.tech</a></div></div>
-    <div class="thesis">Born to study intelligence. Forced to debug <code class="err">RuntimeError: CUDA out of memory.</code></div>
-    <div class="rule"></div>
+    <header>
+      <div class="top">
+        <div class="name">Abay Bektursun</div>
+        <div class="top-links">
+          <a href="mailto:ab@abay.tech">ab@abay.tech</a>
+          <span class="dot">·</span>
+          <a href="https://abay.tech">abay.tech</a>
+          <span class="dot">·</span>
+          <a href="https://github.com/abaybektursun">github.com/abaybektursun</a>
+          <span class="dot">·</span>
+          <a href="https://linkedin.com/in/abay">linkedin.com/in/abay</a>
+        </div>
+      </div>
+      <div class="positioning">
+        <strong>ML Research &amp; Systems Engineer.</strong> 10 years shipping production models. Now studying deep learning dynamics and model internals.
+      </div>
+      <div class="rule"></div>
+    </header>
 
-    <div class="row featured">
-      <div class="lc"><div class="lb tight">Independent Research</div><div class="yr">2026 · ongoing</div></div>
-      <div class="rc"><div class="txt">Working on <b>mechanistic interpretability</b>: finding where skills live inside models and what training actually changes.</div></div>
-    </div>
-    <div class="row featured">
-      <div class="lc"><div class="lb">Republic Assay</div><div class="yr">2026</div></div>
-      <div class="rc"><div class="txt">Republic Assay tests whether language models share the values of the institutions adopting them, directly in activation space. I built it in <b>four hours</b> and won first place at Patriot Games 250: $15,000 from Vulcan (YC S25).</div><a class="lk" href="https://republicassay.us/">Republic Assay<span class="ar">↗</span></a></div>
-    </div>
-    <div class="row featured">
-      <div class="lc"><div class="lb tight">OpenAI · Parameter Golf</div><div class="yr">2026</div></div>
-      <div class="rc"><div class="txt">OpenAI featured my Parameter Golf work, one of nine submissions chosen from thousands. I <b>led the leaderboard</b> for most of the competition.</div><a class="lk" href="https://openai.com/index/what-parameter-golf-taught-us/">OpenAI article<span class="ar">↗</span></a></div>
-    </div>
-    <div class="row featured section-end">
-      <div class="lc"><div class="lb">PyTorch · Inductor</div><div class="yr">2026</div></div>
-      <div class="rc"><div class="txt">I traced a <b>6% H100 regression</b> to over-fusion; my fix shipped in PyTorch 2.13.</div><a class="lk" href="https://github.com/pytorch/pytorch/pull/179494">PyTorch PR<span class="ar">↗</span></a></div>
-    </div>
-    <div class="row featured">
-      <div class="lc"><div class="lb">fuelOS</div><div class="yr">2026</div></div>
-      <div class="rc"><div class="txt">Founder. fuelOS is an AI nutrition app, and it is <b>profitable</b>.</div></div>
-    </div>
-    <div class="row featured section-end">
-      <div class="lc"><div class="lb">Elara</div><div class="yr">2025</div></div>
-      <div class="rc"><div class="txt">Co-founder. Elara is an AI interface for wealth managers' CRMs. <b>Acquired by Wealthdoor.</b></div></div>
-    </div>
-    <div class="row ctx industry">
-      <div class="lc"><div class="lb">Industry</div><div class="yr">2016 — 26</div></div>
-      <div class="rc"><div class="txt">A decade of ML engineering: <b>Hewlett Packard Enterprise</b>; computer vision at <b>Apple</b> and <b>Eagle Eye Networks</b>; independent AI consultant from 2022 to 2026, getting research models running for clients.</div></div>
-    </div>
-    <div class="row ctx">
-      <div class="lc"><div class="lb">Studied</div><div class="yr">2014 — 17</div></div>
-      <div class="rc"><div class="txt"><div><b>B.S. Computer Science</b> · University of Central Arkansas</div><div class="study-sub">Music · Kazakh National University of Arts · 2009 — 13</div></div></div>
-    </div>
-    <div class="offline">
-      <div class="offline-label">Offline</div>
-      <div class="offline-line"><a href="https://abay.tech/images/AIDA_Abay.png">National freediving champion<span class="ar">↗</span></a><span class="slash">/</span><a href="https://www.instagram.com/p/DQKTritkZgB/?img_index=1">IRONMAN<span class="ar">↗</span></a></div>
-    </div>
+    <section>
+      <div class="sec-head first">
+        <div class="sec-title">Experience</div>
+      </div>
 
-    <div class="foot"><a href="https://abay.tech">abay.tech<span class="a">↗</span></a><span>·</span><a href="https://github.com/abaybektursun">GitHub</a><span>·</span><a href="https://linkedin.com/in/abay">LinkedIn</a><span>·</span><a href="https://x.com/Abaybektursun">X</a></div>
+      <div class="row tight">
+        <div class="lc">
+          <div class="org">Independent</div>
+          <div class="meta">2026 – Present</div>
+        </div>
+        <div class="rc">
+          <div class="role-line">Deep Learning Researcher</div>
+          <div class="txt">Empirical studies on neural network training, pruning, and transfer, alongside RLVR and ML systems work.</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lc">
+          <div class="org">Private Practice</div>
+          <div class="meta">2022 – 2026</div>
+        </div>
+        <div class="rc">
+          <div class="role-line">Principal AI Consultant &amp; Research Advisor</div>
+          <div class="txt">Advised research teams at <b>Cambridge</b> and <b>Columbia</b> and shipped production vision and LLM systems for startups: an on-device iPhone blood-pressure model, a VLM reconstructing financial charts, and GPU optimization.</div>
+        </div>
+      </div>
+
+      <div class="row tight">
+        <div class="lc">
+          <div class="org">Eagle Eye Networks</div>
+          <div class="meta">2020 – 2022</div>
+        </div>
+        <div class="rc">
+          <div class="role-line">Computer Vision Engineer</div>
+          <div class="txt">Built production computer vision models for cloud video surveillance.</div>
+        </div>
+      </div>
+
+      <div class="row tight">
+        <div class="lc">
+          <div class="org">Apple</div>
+          <div class="meta">2019 – 2020</div>
+        </div>
+        <div class="rc">
+          <div class="role-line">Computer Vision Engineer</div>
+          <div class="txt">Led design and engineering for a <b>multi-million-dollar computer vision product deployed globally</b>.</div>
+        </div>
+      </div>
+
+      <div class="row tight last">
+        <div class="lc">
+          <div class="org">Hewlett Packard Enterprise</div>
+          <div class="meta">2016 – 2019</div>
+        </div>
+        <div class="rc">
+          <div class="role-line">Machine Learning Engineer</div>
+          <div class="txt">Built and led ML automation for the COO organization, demoed to the CEO.</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <div class="sec-title">Selected Research, Systems &amp; Open Source</div>
+      </div>
+
+      <div class="row">
+        <div class="lc">
+          <div class="org">Self-Improving RLVR Loop</div>
+          <div class="meta">2026 · Inkling 2 Mini</div>
+        </div>
+        <div class="rc">
+          <div class="txt solo">Trained a 26B MoE with RLVR to produce Triton GPU kernels <b>1.18×–1.53× faster than Fable 5.2 and Neon</b>. In a <b>self-improving loop</b>, it wrote <b>26 kernels</b>, sped up its own H200 training <b>2.19×</b>, and cut VRAM <b>40 GiB</b>. Froze <b>99.8% of weights</b>, cut routing drift <b>103.7×</b>, and built a <b>6× faster GPU verifier</b>; pass rate rose <b>73.3% → 97.5%</b>.</div>
+          <div class="links">
+            <a class="lk" href="https://abay.tech/posts/post-training-inkling-2-mini">Write-up<span class="ar">↗</span></a>
+            <a class="lk" href="https://github.com/abaybektursun/halo">Code &amp; 26 Kernels<span class="ar">↗</span></a>
+            <a class="lk" href="https://huggingface.co/abayb/inkling-2-mini-kernelforge">Model Weights<span class="ar">↗</span></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lc">
+          <div class="org">Empirical DL Research</div>
+          <div class="meta">2026 · Borrowed Geometry</div>
+        </div>
+        <div class="rc">
+          <div class="txt solo">Across <b>15+ open models</b>, showed <b>frozen mid-depth LLM layers</b> match trained transformers at <b>7.5× length OOD</b> with <b>70–88× fewer parameters</b> and transfer to continuous non-language tasks. Across <b>8 architectures</b>, proved LoRA healing restores fluency while middle-layer circuit loss is irreversible, and built a <b>zero-data layer pruner</b> that beats KLD pruning on <b>all 8</b> by <b>+14.3 pp</b> healed accuracy and <b>2.6× on GSM8K</b>.</div>
+          <div class="links">
+            <a class="lk" href="https://github.com/abaybektursun/borrowed-geometry">GitHub<span class="ar">↗</span></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lc">
+          <div class="org">PyTorch &amp; ExecuTorch</div>
+          <div class="meta">2026 · Merged Upstream</div>
+        </div>
+        <div class="rc">
+          <div class="txt solo">Traced a <b>6% H100 regression</b> in TorchInductor to over-fusion; fix shipped in <b>PyTorch 2.13</b>. Added <code>math.floor</code> for <code>SymInt</code> in ExecuTorch, shipped in <b>v1.7.0</b>.</div>
+          <div class="links">
+            <a class="lk" href="https://github.com/pytorch/pytorch/pull/179494">PyTorch PR #179494<span class="ar">↗</span></a>
+            <a class="lk" href="https://github.com/pytorch/executorch/pull/25773">ExecuTorch PR #25773<span class="ar">↗</span></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lc">
+          <div class="org">Parameter Golf</div>
+          <div class="meta">2026 · OpenAI Feature</div>
+        </div>
+        <div class="rc">
+          <div class="txt solo"><b>Featured by OpenAI</b> as one of <b>9 submissions chosen from thousands</b> in its LM pre-training challenge.</div>
+          <div class="links">
+            <a class="lk" href="https://openai.com/index/what-parameter-golf-taught-us/">OpenAI article<span class="ar">↗</span></a>
+            <a class="lk" href="https://abay.tech/posts">Research series<span class="ar">↗</span></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lc">
+          <div class="org">Invariant</div>
+          <div class="meta">2026 · 1st Place</div>
+        </div>
+        <div class="rc">
+          <div class="txt solo">Built a multi-agent research harness in 36 hours at the SF AI Research Hackathon; won <b>1st place in the Originator Challenge</b> for most frontier agentic work.</div>
+          <div class="links">
+            <a class="lk" href="https://invariant.team">invariant.team<span class="ar">↗</span></a>
+            <a class="lk" href="https://github.com/abaybektursun/iterate-hack">GitHub<span class="ar">↗</span></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="row last">
+        <div class="lc">
+          <div class="org">Republic Assay</div>
+          <div class="meta">2026 · 1st Place</div>
+        </div>
+        <div class="rc">
+          <div class="txt solo">Audits open-weight LLMs for hidden bias directly in internal activations instead of gameable Q&amp;A prompts. Built in <b>four hours</b>; won <b>1st place at Patriot Games 250</b>, a $15,000 prize from Vulcan.</div>
+          <div class="links">
+            <a class="lk" href="https://republicassay.us/">republicassay.us<span class="ar">↗</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <div class="sec-title">Capabilities &amp; Background</div>
+      </div>
+
+      <div class="meta-row">
+        <div class="meta-label">Capabilities</div>
+        <div class="meta-val">
+          <div><b>Research:</b> Model internals &amp; training dynamics, RLVR &amp; post-training, scaling autonomous research harnesses</div>
+          <div class="line2"><b>Engineering:</b> Production ML systems, GPU infrastructure &amp; MLOps, computer vision &amp; VLMs, agent-driven engineering</div>
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <div class="meta-label">Education</div>
+        <div class="meta-val">
+          <div><b>B.S. Computer Science</b> · University of Central Arkansas · 2014–2017</div>
+          <div class="edu-sub">B.M. Music · Kazakh National University of Arts · 2009–2013</div>
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <div class="meta-label">Side Project</div>
+        <div class="meta-val">
+          <a href="https://fuelos.site/">fuelOS<span class="ar">↗</span></a>
+          <span class="sep">·</span>
+          Profitable iOS AI nutrition app.
+        </div>
+      </div>
+
+      <div class="meta-row last">
+        <div class="meta-label accent">Offline</div>
+        <div class="meta-val">
+          <a href="https://abay.tech/images/AIDA_Abay.png">National freediving champion<span class="ar">↗</span></a>
+          <span class="sep">/</span>
+          <a href="https://www.instagram.com/p/DQKTritkZgB/?img_index=1">IRONMAN<span class="ar">↗</span></a>
+          <span class="sep">·</span>
+          <a href="https://x.com/Abaybektursun" style="color:var(--muted); font-weight:400;">x.com/Abaybektursun</a>
+        </div>
+      </div>
+    </section>
   </div>
 </body>
 </html>
